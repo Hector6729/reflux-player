@@ -37,6 +37,15 @@ static class Film
             Draw(p, b.Value.Front, b.Value.Back, b.Key.Contains((string)hold["nameContains"]!) ? (int)hold["frames"]! : 0, Out(b.Key)); Interlocked.Increment(ref drawn);
         }));
 
+        // 2b. phones: films above 1080 lines or level 4.2 are more than many phones' decoders take; made smaller first (loops are made from them)
+        int shrunk = 0;
+        if (target == Target.Phone)
+            Parallel.ForEach(Directory.GetFiles(dir, "*.mp4", SearchOption.AllDirectories), new ParallelOptions { MaxDegreeOfParallelism = 3 }, f => Try(Path.GetFileName(f), () =>
+            {
+                var (h, level) = Mp4.Size(File.ReadAllBytes(f)); if (h <= 1080 && level <= 42) return;
+                var tmp = f + ".small.mp4"; Video.Shrink(f, tmp, 1080); File.Move(tmp, f, true); Interlocked.Increment(ref shrunk);
+            }));
+
         // 3. the loops
         var looping = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] == true).Select(a => (string)a["movie"]!).Distinct();
         Parallel.ForEach(looping, m => Try(m + "_LOOP", () =>
@@ -47,7 +56,7 @@ static class Film
         // the game's own films that the app ends early (see filmHold) hold their last picture as the drawn ones do; not the looping ones
         var once = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] != true).Select(a => (string)a["movie"]!).Where(m => m.Contains((string)hold["nameContains"]!) && !books.ContainsKey(m)).Distinct();
         Parallel.ForEach(once, m => Try(m, () => { var f = Out(m); File.WriteAllBytes(f, Mp4.Hold(File.ReadAllBytes(f), (int)hold["frames"]!)); }));
-        log($"films: {copied} copied, {drawn} drawn, {loops} loops in {sw.Elapsed.TotalSeconds:F1} s");
+        log($"films: {copied} copied, {drawn} drawn, {shrunk} made smaller for phones, {loops} loops in {sw.Elapsed.TotalSeconds:F1} s");
         return (copied + drawn + loops, failed);
     }
 

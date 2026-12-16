@@ -69,6 +69,8 @@ static class Import
         var dirs = new[] { dest }.Concat(Directory.GetDirectories(pack, "*", SearchOption.AllDirectories).Select(d => dest + "/" + Path.GetRelativePath(pack, d).Replace('\\', '/'))).ToList();
         foreach (var chunk in dirs.Chunk(40)) if (Exec(adb, "shell mkdir -p " + string.Join(" ", chunk.Select(d => $"\"{d}\""))) != 0) { Console.WriteLine("Could not make the folders on the phone."); return false; }
         Console.WriteLine("Copying ..."); if (Exec(adb, $"push \"{pack}/.\" \"{dest}/\"") != 0) { Console.WriteLine("The copy failed."); return false; }
+        // what adb writes belongs to its own user, which the app may not read: open it up (the folder is the app's own)
+        if (Exec(adb, $"shell chmod -R a+rwX \"{dest}\"") != 0) { Console.WriteLine("Could not make the pack readable for the app."); return false; }
         Console.WriteLine("Done. Start Reflux Player on the phone."); return true;
     }
     static string? Adb()

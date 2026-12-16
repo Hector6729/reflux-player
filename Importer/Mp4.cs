@@ -47,6 +47,14 @@ static class Mp4
         public int Count => Sizes.Length;
     }
 
+    /// <summary>The video's height in lines and its H.264 level (e.g. 50 for 5.0; 0 when not H.264).</summary>
+    public static (int Height, int Level) Size(byte[] f)
+    {
+        var t = Video(f); int h = (int)(U32(t.TkhdTail, t.TkhdTail.Length - 4) >> 16), level = 0;
+        for (int i = 0; i + 8 <= t.Stsd.Length; i++) if (t.Stsd[i] == 'a' && t.Stsd[i + 1] == 'v' && t.Stsd[i + 2] == 'c' && t.Stsd[i + 3] == 'C') { level = t.Stsd[i + 7]; break; }
+        return (h, level);
+    }
+
     public static Track Video(byte[] f)
     {
         var moov = Boxes(f, 0, f.Length).First(b => b.Type == "moov");
