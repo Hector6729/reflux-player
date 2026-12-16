@@ -20,7 +20,7 @@ and Reflux Player reads that pack. Your game folder is only read, never changed,
 2. Unzip the importer and run it:
    - **Mac:** double-click `RefluxImporter.command` and drag your game folder into the window when it asks. The pack goes to
      `~/Library/Application Support/Reflux Player/Pack`, where the Mac app finds it.
-   - **Windows:** double-click `RefluxImporter.bat` (for a phone, run `RefluxImporter.bat --phone` from a command prompt).
+   - **Windows:** double-click `RefluxImporter.bat` (for a phone, run `RefluxImporter.bat --phone` from a command prompt or `./RefluxImporter.bat --phone` if the other gives an error).
    - **Phone or tablet:** run it with `--phone`, with the device connected by USB and USB debugging on. The importer makes the
      pack and copies it onto the device with `adb`. Without `adb`, it prints the command to copy it yourself.
 3. Start Reflux Player. Without a pack it shows how to import; press **Check again** when you're done.
