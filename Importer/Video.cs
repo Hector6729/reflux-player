@@ -1,19 +1,28 @@
 // Video encoding with the operating system's own encoder (the importer carries none):
 //   macOS:   an uncompressed QuickTime film ('2vuy', 4:2:2) in a temp folder, turned into H.264 .mp4 by /usr/bin/avconvert.
 //   Windows: Media Foundation's sink writer (H.264 in .mp4), fed NV12 frames. UNTESTED: written without a Windows machine.
+//   Android: the app that runs the importer (Reflux Player) encodes with Android's own codecs, through the Host functions it
+//            gives to reflux_set_video (Native.cs); it is fed NV12 frames too.
 // Pictures are RGBA8, top row first; both paths convert with BT.709 in video range (16-235), as the game's own films are.
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Text;
 namespace Reflux;
 
-static class Video
+static unsafe class Video
 {
+    // set by the Android app (Native.reflux_set_video): begin a film, add an NV12 frame, finish it; shrink a film
+    internal static delegate* unmanaged<byte*, int, int, double, nint> HostBegin;
+    internal static delegate* unmanaged<nint, byte*, int, int, int> HostPush;
+    internal static delegate* unmanaged<nint, int> HostEnd;
+    internal static delegate* unmanaged<byte*, byte*, int, int> HostShrink;
+
     /// <summary>count frames of w x h at fps frames a second (frame(i) gives frame i's RGBA) -> H.264 .mp4 at outPath.</summary>
     public static void Encode(Func<int, byte[]> frame, int count, int w, int h, double fps, string outPath)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-        if (OperatingSystem.IsMacOS()) MacEncode(frame, count, w, h, fps, outPath);
+        if (HostBegin != null) HostEncode(frame, count, w, h, fps, outPath);
+        else if (OperatingSystem.IsMacOS()) MacEncode(frame, count, w, h, fps, outPath);
         else if (OperatingSystem.IsWindows()) Mf.Encode(frame, count, w, h, fps, outPath);
         else throw new PlatformNotSupportedException("films are made on macOS or Windows");
     }
@@ -21,13 +30,33 @@ static class Video
     /// <summary>A film made smaller (height lines, the same shape), video only. For the phone pack (not used yet).</summary>
     public static void Shrink(string src, string outPath, int height)
     {
-        if (OperatingSystem.IsMacOS())
+        if (HostShrink != null)
+        {
+            fixed (byte* a = Encoding.UTF8.GetBytes(src + "\0"), b = Encoding.UTF8.GetBytes(outPath + "\0"))
+                if (HostShrink(a, b, height) is var e and not 0) throw new InvalidOperationException($"the phone's video codecs could not shrink the film ({e})");
+        }
+        else if (OperatingSystem.IsMacOS())
         {
             var preset = height switch { >= 2160 => "Preset3840x2160", >= 1080 => "Preset1920x1080", >= 720 => "Preset1280x720", >= 540 => "Preset960x540", _ => "Preset640x480" };
             AvConvert(src, preset, outPath);
         }
         else if (OperatingSystem.IsWindows()) Mf.Shrink(src, outPath, height);
         else throw new PlatformNotSupportedException("films are made on macOS or Windows");
+    }
+
+    static void HostEncode(Func<int, byte[]> frame, int count, int w, int h, double fps, string outPath)
+    {
+        nint film; fixed (byte* p = Encoding.UTF8.GetBytes(outPath + "\0")) film = HostBegin(p, w, h, fps);
+        if (film == 0) throw new InvalidOperationException("the phone's video encoder could not start");
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var f = Nv12(frame(i), w, h);
+                fixed (byte* q = f) if (HostPush(film, q, f.Length, i) is var e and not 0) throw new InvalidOperationException($"the phone's video encoder stopped ({e})");
+            }
+        }
+        finally { var e = HostEnd(film); if (e != 0) throw new InvalidOperationException($"the phone's video encoder could not finish the film ({e})"); }
     }
 
     // ---- BT.709 video range

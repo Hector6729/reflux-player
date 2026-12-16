@@ -18,7 +18,7 @@ static class Pack
                     var f = Path.Combine(outDir, "Game", x.Pack["/Game/".Length..] + ext); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllBytes(f, b);
                     Interlocked.Increment(ref n); Interlocked.Increment(ref done);
                 }
-                catch (Exception e) { Interlocked.Increment(ref failed); log($"FAILED {x.Pack}: {e.Message}"); }
+                catch (Exception e) { Interlocked.Increment(ref failed); log($"FAILED {x.Pack}: {e.GetType().Name}: {e.Message}"); }
             });
             log($"{kind}: {n} in {sw.Elapsed.TotalSeconds:F1} s");
         }

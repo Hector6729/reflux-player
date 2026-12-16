@@ -7,8 +7,8 @@ static class Patches
 {
     public static void Build(Ctx c)
     {
-        foreach (var pf in Directory.GetFiles(ProjectTable.Folder(), "*.patches.json"))
-            foreach (JObject x in (JArray)JObject.Parse(File.ReadAllText(pf))["patches"]!)
+        foreach (var pf in Res.Names("Data/", ".patches.json"))
+            foreach (JObject x in (JArray)JObject.Parse(Res.Text(pf))["patches"]!)
             {
                 var file = Path.Combine(c.Out, (string)x["file"]!); var root = JToken.Parse(File.ReadAllText(file));
                 var parts = ((string)x["path"]!).Split('/'); JToken t = root;

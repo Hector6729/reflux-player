@@ -38,7 +38,6 @@ public static class AuraData
 /// <summary>A project table (not from the game) that ships with the importer, next to it or in its Data folder.</summary>
 static class ProjectTable
 {
-    /// <summary>This project's own tables (Data/*.project.json, *.patches.json), copied next to the program by the build.</summary>
-    public static string Folder() => Path.Combine(AppContext.BaseDirectory, "Data");
-    public static JObject Load(string name) => JObject.Parse(File.ReadAllText(Path.Combine(Folder(), name)));
+    /// <summary>This project's own tables (Data/*.project.json), see Res.</summary>
+    public static JObject Load(string name) => JObject.Parse(Res.Text("Data/" + name));
 }

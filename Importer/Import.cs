@@ -26,22 +26,40 @@ static class Import
         var tmp = Directory.CreateTempSubdirectory("reflux-"); var sw = Stopwatch.StartNew();
         try
         {
-            Console.WriteLine("Reading the game's program for its data layouts ...");
-            var usmap = Path.Combine(tmp.FullName, "game.usmap"); File.WriteAllBytes(usmap, new Mappings(File.ReadAllBytes(exe)).ToUsmap());
             var outDir = Opt("--out") ?? (phone ? Path.Combine(tmp.FullName, "Pack") : MacHome());
-            var work = outDir + ".new"; if (Directory.Exists(work)) Directory.Delete(work, true);
             Console.WriteLine($"Making the pack for {(phone ? "a phone" : "this Mac")} ...");
-            var p = Game.Open(game, usmap); int failures = 0;
-            Pack.Build(p, Path.Combine(AppContext.BaseDirectory, "recipes.json"), work, phone ? Target.Phone : Target.Mac, new HashSet<string>(), s => { if (s.StartsWith("FAILED")) failures++; Console.WriteLine("  " + s); });
-            if (failures > 0 || !File.Exists(Path.Combine(work, "manifest.json"))) { Console.WriteLine($"\n{failures} parts failed: the pack was not finished. Is the game complete and up to date?"); return 1; }
-            if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
-            Directory.Move(work, outDir);
+            int failures = MakePack(Path.Combine(game, Inner, "Content/Paks"), exe, outDir, phone ? Target.Phone : Target.Mac, s => Console.WriteLine("  " + s));
+            if (failures != 0) { Console.WriteLine($"\n{Math.Max(failures, 1)} parts failed: the pack was not finished. Is the game complete and up to date?"); return 1; }
             Console.WriteLine($"\nPack made in {sw.Elapsed.TotalMinutes:F1} min: {outDir}");
             if (phone && !args.Contains("--no-copy")) return ToPhone(outDir) ? 0 : 1;
             if (!phone) Console.WriteLine("Start Reflux Player (or press Check again in it).");
             return 0;
         }
         finally { if (Opt("--out") != null || !phone) try { tmp.Delete(true); } catch { } }
+    }
+
+    /// <summary>
+    /// Makes the pack in outDir from the game's Paks folder and program (exe): first in outDir.new, which replaces outDir only
+    /// when every part was made. Returns the number of failed parts (0: done). Used by the importer and by the Android app.
+    /// </summary>
+    public static int MakePack(string paks, string exe, string outDir, Target target, Action<string> log, ISet<string>? parts = null)
+    {
+        var work = outDir + ".new"; var tmp = outDir + ".tmp";
+        foreach (var d in new[] { work, tmp }) if (Directory.Exists(d)) Directory.Delete(d, true);
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            log("reading the game's program for its data layouts");
+            var usmap = Path.Combine(tmp, "game.usmap"); File.WriteAllBytes(usmap, new Mappings(File.ReadAllBytes(exe)).ToUsmap());
+            var p = Game.OpenPaks(paks, usmap); int failures = 0; parts ??= new HashSet<string>();
+            Pack.Build(p, "recipes.json", work, target, parts, s => { if (s.StartsWith("FAILED")) Interlocked.Increment(ref failures); log(s); });
+            if (parts.Count > 0) return failures; // a partial pack (testing) stays in outDir.new
+            if (failures > 0 || !File.Exists(Path.Combine(work, "manifest.json"))) return Math.Max(failures, 1);
+            if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+            Directory.Move(work, outDir);
+            return 0;
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 
     /// <summary>Where Reflux Player on a Mac looks for its pack.</summary>
