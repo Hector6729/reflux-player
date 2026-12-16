@@ -13,7 +13,7 @@ and Reflux Player reads that pack. Your game folder is only read, never changed,
 
 ## Getting started
 1. Download from the [Releases](../../releases) page:
-   - `Reflux Player.app` (Mac) and/or `RefluxPlayer.apk` (Android)
+   - `RefluxPlayer-<version>-mac.zip` (Mac) and/or `RefluxPlayer-<version>-android.apk` (Android: one file, install it like any APK)
    - `Reflux Importer` for your computer (Mac or Windows)
 2. Run the importer and give it your game's folder:
    - **Mac:** `./RefluxImporter` in Terminal (drag the game folder into the window when asked). The pack goes to
@@ -45,7 +45,7 @@ then stored uncompressed (the pack grows from 1.7 to 1.9 GB).
 
 ## Dev Implementations
 
-The macOS build provides a test / mod menu, which allows you to skip levels, teleport to areas, and acquire items. It also contains a save manager. This is for testing purposes, and can be activated by pressing 'm' key on your keyboard.
+The macOS build provides a test / mod menu, which allows you to skip levels, teleport to areas, and acquire items. It also contains a save manager. This is for testing purposes, and can be activated by pressing 'm' key on your keyboard. On Android, tap the **T** button on the right edge of the screen to open or close it.
 
 ## Issues
 
