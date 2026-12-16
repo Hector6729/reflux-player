@@ -5,7 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <!-- the repository uses SHA-256 commits, which source linking cannot read -->
     <EnableSourceLink>false</EnableSourceLink>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
@@ -19,4 +19,7 @@
     <None Include="Data\*.project.json;Data\*.patches.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="recipes.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- native builds: generic methods to compile in advance (AotRoots.cs, generated; not in the repo yet) -->
+  <PropertyGroup Condition="Exists('AotRoots.cs')"><DefineConstants>$(DefineConstants);AOT_ROOTS</DefineConstants></PropertyGroup>
+  <Import Project="AotPatch.targets" />
 </Project>

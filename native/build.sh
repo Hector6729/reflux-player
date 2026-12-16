@@ -1,0 +1,15 @@
+#!/bin/bash
+# Builds the picture encoder library: build.sh mac|android <out folder> (Windows: .github/workflows/native-libs.yml)
+set -e; cd "$(dirname "$0")"; OUT="${2:?out folder}"; mkdir -p "$OUT"
+SRC=(reflux_astc.cpp $(ls astcenc/Source/astcenc_*.cpp))
+DEF=(-DASTCENC_NEON=1 -DASTCENC_SVE=0 -DASTCENC_SSE=0 -DASTCENC_AVX=0 -DASTCENC_POPCNT=0 -DASTCENC_F16C=0 -DNDEBUG)
+FLAGS=(-O3 -std=c++17 -fPIC -shared -fvisibility=hidden "${DEF[@]}")
+case "$1" in
+  mac) clang++ -arch arm64 -mmacosx-version-min=12.0 "${FLAGS[@]}" "${SRC[@]}" -o "$OUT/libreflux_astc.dylib" ;;
+  android)
+    NDK="${ANDROID_NDK_HOME:-$(ls -d "$HOME"/Library/Android/sdk/ndk/* | tail -1)}"
+    CXX="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android29-clang++"
+    "$CXX" "${FLAGS[@]}" -static-libstdc++ -Wl,-z,max-page-size=16384 "${SRC[@]}" -o "$OUT/libreflux_astc.so"
+    "$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip" "$OUT/libreflux_astc.so" ;;
+  *) echo "mac or android"; exit 1 ;;
+esac

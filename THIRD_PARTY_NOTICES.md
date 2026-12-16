@@ -30,8 +30,12 @@ Reflux Importer is built on these libraries (NuGet packages; licences as stated 
 | Zlib-ng.NET | MIT | https://www.nuget.org/packages/Zlib-ng.NET |
 | ZstdSharp.Port | MIT | https://github.com/oleg-st/ZstdSharp |
 
+Included as source in `native/astcenc` and as built libraries in the importer's download: **astc-encoder** by Arm Limited
+(Apache-2.0, `native/astcenc/LICENSE.txt`), https://github.com/ARM-software/astc-encoder: compresses pictures for phones'
+graphics chips.
+
 Optional, not included: **ISPC Texture Compressor** by Intel (MIT), https://github.com/GameTechDev/ISPCTextureCompressor,
-which compresses pictures for phones' graphics chips when its library is placed next to the importer.
+used only if its library is placed next to the importer (re-encoded Mac pictures as BC7; phone pictures if ARM's is missing).
 
 Films the importer draws are encoded by the operating system's own encoder (macOS `avconvert`, Windows Media Foundation).
 

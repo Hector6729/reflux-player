@@ -10,8 +10,8 @@ and Reflux Player reads that pack. Your game folder is only read, never changed,
 - Your own installed copy of *Drunken Goddess Reflux* (the Windows version; copy its folder to your Mac if that's where you import).
 - A Mac with Apple silicon, or an Android phone or tablet (64-bit, Android 10 or later).
 - A computer to run the importer once (macOS or Windows) with the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-- For Android also: [Android platform tools](https://developer.android.com/tools/releases/platform-tools) (`adb`), USB debugging on
-  the phone, and Intel's ISPC Texture Compressor library (see [Building the importer](#building-the-importer)).
+- For Android also: [Android platform tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) and USB debugging on
+  the phone.
 
 ## Getting started
 1. Download from the [Releases](../../releases) page:
@@ -46,6 +46,7 @@ RefluxImporter [--game <folder>] [--phone] [--out <folder>] [--no-copy] [--no-up
 
 ## What's in this repository
 - `Importer/`: the source of Reflux Importer (C#, .NET 10). It contains no game content: it reads your copy at import time.
+- `native/`: the picture encoder for phone packs (ARM's astc-encoder plus a small C wrapper).
 - `tools/release_importer.sh`: builds the importer's release zip.
 
 The Reflux Player app itself is published as ready-made builds on the Releases page.
@@ -56,9 +57,9 @@ cd Importer
 dotnet build -c Release
 dotnet bin/Release/net10.0/RefluxImporter.dll --game <your game folder>
 ```
-A phone pack needs Intel's ISPC Texture Compressor library (`libispc_texcomp.dylib` on Mac, `ispc_texcomp.dll` on Windows;
-MIT licence) next to the program, or its path in `ISPC_TEXCOMP`. A Mac pack works without it: about 150 of its pictures are
-then stored uncompressed (the pack grows from 1.7 to 1.9 GB).
+Phone packs use ARM's astc-encoder (in `native/`, Apache-2.0) to compress pictures. The release zip includes it for Mac and
+Windows; to build it yourself: `native/build.sh mac <folder>` (Windows: the `native-libs` workflow in `.github/workflows`).
+Put the library next to `RefluxImporter.dll`. Without it, a Mac pack stores about 150 pictures uncompressed (1.9 GB instead of 1.7 GB).
 
 ## Dev Implementations
 

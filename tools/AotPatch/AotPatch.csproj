@@ -1,0 +1,6 @@
+<!-- Build tool for native (NativeAOT) builds of the importer: see Program.cs. Not shipped. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <!-- Mono.Cecil (MIT) as it comes with .NET's own trimmer package, which native builds already restore -->
+  <ItemGroup><Reference Include="Mono.Cecil"><HintPath>$(NuGetPackageRoot)microsoft.net.illink.tasks/10.0.14/tools/net/Mono.Cecil.dll</HintPath></Reference></ItemGroup>
+</Project>

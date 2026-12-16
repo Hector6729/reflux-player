@@ -22,7 +22,7 @@ static class Import
         if (!File.Exists(exe)) { Console.WriteLine("The game's program is missing: " + exe); return 1; }
         if (!phone && !OperatingSystem.IsMacOS() && !args.Contains("--out")) phone = true; // on Windows the pack is for a phone
 
-        if (phone && !Ispc.Ok) { Console.WriteLine("Making a phone pack needs Intel's ISPC Texture Compressor library (" + (OperatingSystem.IsWindows() ? "ispc_texcomp.dll" : "libispc_texcomp.dylib") + ") next to the importer. See the README."); return 1; }
+        if (phone && !Astc.Ok && !Ispc.Ok) { Console.WriteLine("Making a phone pack needs the picture encoder that comes with the importer (" + (OperatingSystem.IsWindows() ? "reflux_astc.dll" : "libreflux_astc.dylib") + ") next to RefluxImporter.dll. Unzip the whole download again."); return 1; }
         var tmp = Directory.CreateTempSubdirectory("reflux-"); var sw = Stopwatch.StartNew();
         try
         {

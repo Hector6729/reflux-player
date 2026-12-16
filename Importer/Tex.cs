@@ -12,10 +12,11 @@ static class Tex
     public enum F : uint { BGRA8 = 0, BC7 = 1, BC5 = 2, A4 = 3, A6 = 4, A8 = 5, BC1 = 6, BC3 = 7, G8 = 8, RGBA16F = 9, BC4 = 10 }
     sealed record Src(string Fmt, int W, int H, int Slices, List<byte[]> Mips);
     sealed record Out(F Fmt, int W, int H, List<byte[]> Mips);
-    /// <summary>RGBA8 levels -> BC7 (Mac) or ASTC (phone). Without Intel's library a Mac pack keeps them uncompressed (BGRA8): bigger, same picture.</summary>
+    /// <summary>RGBA8 levels -> BC7 (Mac) or ASTC (phone: ARM's encoder, or Intel's if ARM's is missing). Without Intel's library a Mac pack keeps them uncompressed (BGRA8): bigger, same picture.</summary>
     static Out Enc(List<byte[]> levels, int W, int H, int b, bool astc, bool alpha)
     {
-        if (astc || Ispc.Ok) return new Out(astc ? (b == 4 ? F.A4 : F.A6) : F.BC7, W, H, levels.Select((q, i) => Ispc.Encode(q, Mip(W, i), Mip(H, i), b, astc, alpha)).ToList());
+        if (astc) return new Out(b == 4 ? F.A4 : F.A6, W, H, levels.Select((q, i) => Astc.Ok ? Astc.Encode(q, Mip(W, i), Mip(H, i), b, alpha) : Ispc.Encode(q, Mip(W, i), Mip(H, i), b, true, alpha)).ToList());
+        if (Ispc.Ok) return new Out(F.BC7, W, H, levels.Select((q, i) => Ispc.Encode(q, Mip(W, i), Mip(H, i), b, false, alpha)).ToList());
         return new Out(F.BGRA8, W, H, levels.Select(q => { var o = (byte[])q.Clone(); for (int i = 0; i < o.Length; i += 4) (o[i], o[i + 2]) = (o[i + 2], o[i]); return o; }).ToList());
     }
 

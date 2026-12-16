@@ -14,15 +14,9 @@ static unsafe class Ispc
     [DllImport(Lib)] static extern void CompressBlocksBC7(Surface* src, byte* dst, Bc7Settings* s);
     [DllImport(Lib)] static extern void CompressBlocksASTC(Surface* src, byte* dst, AstcSettings* s);
 
-    static Ispc()
-    {
-        // the library sits next to the importer; while developing, the one that comes with Unreal
-        NativeLibrary.SetDllImportResolver(typeof(Ispc).Assembly, (name, asm, path) =>
-        {
-            if (name != Lib) return IntPtr.Zero;
-            return Find() is { } f ? NativeLibrary.Load(f) : IntPtr.Zero;
-        });
-    }
+    static Ispc() => Astc.Touch(); // the assembly has one library resolver, in Astc; it loads Intel's library too
+    // finds Intel's library for that resolver
+    internal static IntPtr Resolve() => Find() is { } f ? NativeLibrary.Load(f) : IntPtr.Zero;
 
     /// <summary>Whether the library was found (ISPC_NONE=1 acts as if not, for testing).</summary>
     public static bool Ok => ok ??= Environment.GetEnvironmentVariable("ISPC_NONE") != "1" && Find() != null;

@@ -6,6 +6,9 @@ using CUE4Parse.UE4.Assets.Exports.Texture;
 using Reflux;
 
 Reflux.MeshLods.Register(); // before anything is read
+#if AOT_ROOTS
+if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported) Reflux.AotRoots.Keep(args.Length < 0); // native builds: see AotRoots.cs (generated)
+#endif
 if (args.Length == 0 || args[0].StartsWith("--") || args[0] == "import") { Environment.ExitCode = Reflux.Import.Run(args.SkipWhile(a => a == "import").ToArray()); return; }
 var cmd = args[0];
 if (Environment.GetEnvironmentVariable("CUE4LOG") == "1") Serilog.Log.Logger = new Serilog.LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(new ConsoleSink()).CreateLogger();

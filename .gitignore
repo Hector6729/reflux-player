@@ -9,3 +9,5 @@ Pack/
 *.glb
 *.mp4
 dist/
+tools/bin/
+Importer/AotRoots.cs
