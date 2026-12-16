@@ -64,7 +64,10 @@ static class Import
         Console.WriteLine("\nWaiting for the phone (connect it by USB, with USB debugging on, and allow this computer) ...");
         if (Exec(adb, "wait-for-device") != 0) return false;
         var dest = $"/sdcard/Android/data/{PhoneApp}/files/Pack";
-        Exec(adb, $"shell rm -rf \"{dest}\""); Exec(adb, $"shell mkdir -p \"{dest}\"");
+        Exec(adb, $"shell rm -rf \"{dest}\"");
+        // newer Android lets adb push files there but not make folders inside another app's folder: the shell makes them first
+        var dirs = new[] { dest }.Concat(Directory.GetDirectories(pack, "*", SearchOption.AllDirectories).Select(d => dest + "/" + Path.GetRelativePath(pack, d).Replace('\\', '/'))).ToList();
+        foreach (var chunk in dirs.Chunk(40)) if (Exec(adb, "shell mkdir -p " + string.Join(" ", chunk.Select(d => $"\"{d}\""))) != 0) { Console.WriteLine("Could not make the folders on the phone."); return false; }
         Console.WriteLine("Copying ..."); if (Exec(adb, $"push \"{pack}/.\" \"{dest}/\"") != 0) { Console.WriteLine("The copy failed."); return false; }
         Console.WriteLine("Done. Start Reflux Player on the phone."); return true;
     }
