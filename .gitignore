@@ -1,0 +1,11 @@
+bin/
+obj/
+*.usmap
+.DS_Store
+# never commit packs or anything taken from a game
+Pack/
+*.dgt
+*.binka
+*.glb
+*.mp4
+dist/
