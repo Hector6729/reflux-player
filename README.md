@@ -8,21 +8,32 @@ and Reflux Player reads that pack. Your game folder is only read, never changed,
 
 ## What you need
 - Your own installed copy of *Drunken Goddess Reflux* (the Windows version; copy its folder to your Mac if that's where you import).
-- A Mac with Apple silicon, or an Android phone (64-bit, Android 10 or later).
-- To run the importer: the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) on macOS or Windows.
+- A Mac with Apple silicon, or an Android phone or tablet (64-bit, Android 10 or later).
+- A computer to run the importer once (macOS or Windows) with the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- For Android also: [Android platform tools](https://developer.android.com/tools/releases/platform-tools) (`adb`), USB debugging on
+  the phone, and Intel's ISPC Texture Compressor library (see [Building the importer](#building-the-importer)).
 
 ## Getting started
 1. Download from the [Releases](../../releases) page:
    - `RefluxPlayer-<version>-mac.zip` (Mac) and/or `RefluxPlayer-<version>-android.apk` (Android: one file, install it like any APK)
-   - `Reflux Importer` for your computer (Mac or Windows)
-2. Run the importer and give it your game's folder:
-   - **Mac:** `./RefluxImporter` in Terminal (drag the game folder into the window when asked). The pack goes to
+   - `RefluxImporter-<version>.zip` (the importer, for Mac or Windows)
+2. Unzip the importer and run it:
+   - **Mac:** double-click `RefluxImporter.command` and drag your game folder into the window when it asks. The pack goes to
      `~/Library/Application Support/Reflux Player/Pack`, where the Mac app finds it.
-   - **Phone:** `RefluxImporter --phone`. Connect the phone by USB with USB debugging on; the importer copies the pack to it with
-     `adb` (Android platform tools). Without `adb`, it prints the command to copy it yourself.
+   - **Windows:** double-click `RefluxImporter.bat` (for a phone, run `RefluxImporter.bat --phone` from a command prompt).
+   - **Phone or tablet:** run it with `--phone`, with the device connected by USB and USB debugging on. The importer makes the
+     pack and copies it onto the device with `adb`. Without `adb`, it prints the command to copy it yourself.
 3. Start Reflux Player. Without a pack it shows how to import; press **Check again** when you're done.
 
-Importing takes about a minute and the pack is about 1.7 GB (Mac) or 1.3 GB (phone).
+Importing takes about a minute on a Mac (a phone pack takes about two, because films are made smaller for phones). The pack
+is about 1.7 GB (Mac) or 1.3 GB (phone).
+
+The Mac app and the importer are not signed by Apple, so macOS stops each one the first time: open it once, then go to
+**System Settings → Privacy & Security** and click **Open Anyway**.
+
+## Checking your download
+Each release lists the SHA-256 checksum of every file, in its notes and in `SHA256SUMS.txt`. Check a file with
+`shasum -a 256 <file>` (Mac) or `certutil -hashfile <file> SHA256` (Windows).
 
 ## Updates
 Reflux Player and the importer check this repository's latest release when they start and show a link if there is a newer
@@ -32,6 +43,12 @@ one. Nothing is downloaded by itself. When an update needs a new pack, the app s
 ```
 RefluxImporter [--game <folder>] [--phone] [--out <folder>] [--no-copy] [--no-update-check]
 ```
+
+## What's in this repository
+- `Importer/`: the source of Reflux Importer (C#, .NET 10). It contains no game content: it reads your copy at import time.
+- `tools/release_importer.sh`: builds the importer's release zip.
+
+The Reflux Player app itself is published as ready-made builds on the Releases page.
 
 ## Building the importer
 ```
@@ -56,4 +73,5 @@ Reflux Player is a fan project. It is not made, endorsed or supported by the mak
 All rights to the game and its content stay with their owners.
 
 ## Licence
-The code in this repository is under the Apache License 2.0 (see LICENSE). It covers this project's own code only, not the game.
+The code in this repository is under the Apache License 2.0 (see [LICENSE](LICENSE)). It covers this project's own code only,
+not the game. Third-party software and its licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

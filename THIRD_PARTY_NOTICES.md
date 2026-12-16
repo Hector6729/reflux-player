@@ -1,12 +1,45 @@
 # Third-party software
 
-Reflux Importer uses:
-- **CUE4Parse** (Apache License 2.0), https://github.com/FabianFG/CUE4Parse: reads the game's package files.
-- **Newtonsoft.Json** (MIT), https://www.newtonsoft.com/json
-- **Serilog** (Apache License 2.0), https://serilog.net
-- **ISPC Texture Compressor** by Intel (MIT), https://github.com/GameTechDev/ISPCTextureCompressor: compresses pictures for the graphics card.
+## Reflux Importer
+Reflux Importer is built on these libraries (NuGet packages; licences as stated by each package):
 
-Reflux Player is made with **Unreal Engine** (© Epic Games, Inc.; Unreal Engine EULA) and uses the engine's built-in
-**Roboto** font (Apache License 2.0) and **Bink Audio** decoder (part of Unreal Engine).
+| Library | Licence | Project |
+| --- | --- | --- |
+| CUE4Parse | Apache-2.0 | https://github.com/FabianFG/CUE4Parse |
+| Serilog, Serilog.Sinks.Console | Apache-2.0 | https://serilog.net |
+| Newtonsoft.Json | MIT | https://www.newtonsoft.com/json |
+| Blake3 | BSD-2-Clause | https://github.com/xoofx/Blake3.NET |
+| BouncyCastle.Cryptography | MIT | https://www.bouncycastle.org |
+| Berrysoft.XXTea | MIT | https://github.com/Berrysoft/Berrysoft.XXTea |
+| CommunityToolkit.HighPerformance | MIT | https://github.com/CommunityToolkit/dotnet |
+| FixedMathSharp | MIT | https://github.com/mrdav30/FixedMathSharp |
+| Fmod5Sharp | MIT | https://github.com/SamboyCoding/Fmod5Sharp |
+| GenericReader | MIT | https://www.nuget.org/packages/GenericReader |
+| IndexRange | MIT | https://github.com/bgrainger/IndexRange |
+| Infrablack.UE4Config | MIT | https://github.com/Wortex17/UE4Config |
+| K4os.Compression.LZ4, K4os.Compression.LZ4.Streams, K4os.Hash.xxHash | MIT | https://github.com/MiloszKrajewski |
+| LZMA-SDK | MIT | https://github.com/monemihir/LZMA-SDK |
+| MemoryPack, MemoryPack.Core | MIT | https://github.com/Cysharp/MemoryPack |
+| Microsoft.Bcl.Memory, System.IO.Hashing, System.Numerics.Tensors | MIT | https://dot.net |
+| NAudio.Core | MIT | https://github.com/naudio/NAudio |
+| OffiUtils | MIT | https://www.nuget.org/packages/OffiUtils |
+| OggVorbisEncoder | MIT | https://github.com/SteveLillis/.NET-Ogg-Vorbis-Encoder |
+| Oodle.NET, OodleSharp | MIT | https://www.nuget.org/packages/Oodle.NET |
+| SubstreamSharp | MIT | https://www.nuget.org/packages/SubstreamSharp |
+| VGAudio | MIT | https://github.com/Thealexbarney/VGAudio |
+| Zlib-ng.NET | MIT | https://www.nuget.org/packages/Zlib-ng.NET |
+| ZstdSharp.Port | MIT | https://github.com/oleg-st/ZstdSharp |
 
-Video encoding for the films the importer draws uses the operating system's own encoder (macOS `avconvert`, Windows Media Foundation).
+Optional, not included: **ISPC Texture Compressor** by Intel (MIT), https://github.com/GameTechDev/ISPCTextureCompressor,
+which compresses pictures for phones' graphics chips when its library is placed next to the importer.
+
+Films the importer draws are encoded by the operating system's own encoder (macOS `avconvert`, Windows Media Foundation).
+
+## Reflux Player
+Reflux Player uses the Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States
+of America and elsewhere. Unreal® Engine, Copyright 1998–2026, Epic Games, Inc. All rights reserved.
+
+The app includes the engine's own third-party components (the Mac app carries their notices as `NOTICES.txt` inside the app
+bundle), among them the
+**Roboto** font (Apache-2.0) and the **Bink Audio** decoder. The Android app also includes Google's Android Games SDK
+quality library (`libvkquality`, Apache-2.0).
