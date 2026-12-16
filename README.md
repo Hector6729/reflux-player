@@ -43,6 +43,14 @@ A phone pack needs Intel's ISPC Texture Compressor library (`libispc_texcomp.dyl
 MIT licence) next to the program, or its path in `ISPC_TEXCOMP`. A Mac pack works without it: about 150 of its pictures are
 then stored uncompressed (the pack grows from 1.7 to 1.9 GB).
 
+## Dev Implementations
+
+The macOS build provides a test / mod menu, which allows you to skip levels, teleport to areas, and acquire items. It also contains a save manager. This is for testing purposes, and can be activated by pressing 'm' key on your keyboard.
+
+## Issues
+
+This tool is incredibly new, and is mainly coded using Claude Code. Any bugs, issues, or glitches can be posted in the [issues](https://github.com/Hector6729/reflux-player/issues) section of the repository. Doing this for any bug / issue would enormously help the tool's development. 
+
 ## Not affiliated
 Reflux Player is a fan project. It is not made, endorsed or supported by the makers of *Drunken Goddess Reflux*.
 All rights to the game and its content stay with their owners.
