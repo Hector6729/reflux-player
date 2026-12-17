@@ -2,6 +2,15 @@
 
 An **unofficial** player for *Drunken Goddess Reflux* on **Mac** and **Android**.
 
+> [!IMPORTANT]
+> **Unofficial fan project.** Reflux Player is not made, endorsed or supported by the makers of *Drunken Goddess Reflux*.
+>
+> **The game is theirs.** All of the game's assets (pictures, sounds, music, models, films, text and data) are copyrighted by
+> their respective owners. This repository and its releases contain none of them.
+>
+> **Don't share your pack.** The data pack the app makes is built from your own copy of the game and contains the game's
+> assets. It is for your own use only: do not upload, share or redistribute it, in whole or in part.
+
 Reflux Player contains nothing from the game: no pictures, sounds, models, films, text or data.
 It plays **your own copy**. The first time you open it, you choose your game files and the app turns them into a data pack,
 which it then reads. (It uses **Reflux Importer**, in this repository, built into the app; the importer also runs on its own
@@ -12,7 +21,7 @@ on a computer.) Your game folder is only read, never changed, and nothing is sen
 - A Mac with Apple silicon (macOS 12 or later), or an Android phone or tablet (64-bit, Android 10 or later).
 
 That's all. The app makes its data pack itself from your game files, so you only need the app. A computer is not needed for
-Android.
+Android, not even to get the game ([see below](#no-computer-get-the-game-with-steam-for-windows-on-the-phone)).
 
 ## Getting started
 ### Mac
@@ -36,6 +45,30 @@ shown on screen and every step is written to `import.log` next to the pack; plea
 
 The Mac app is not signed by Apple, so macOS stops it the first time: open it once, then go to
 **System Settings → Privacy & Security** and click **Open Anyway**.
+
+### No computer? Get the game with Steam for Windows on the phone
+The game is sold on Steam only, and Steam's Android app can buy games but can't download Windows games to the phone. You
+can get the files anyway by running the real **Steam for Windows** on the phone in [Winlator](https://github.com/brunodev85/winlator),
+a free app that runs Windows programs on Android. You buy and download the game from Steam itself; Reflux never sees your
+Steam account.
+
+> [!NOTE]
+> This route depends on Winlator, not on Reflux, and it changes between Winlator versions. It is not tested by this
+> project, needs a recent phone (Snapdragon works best) and about 6 GB free while you do it. Follow Winlator's own guides
+> if a step looks different.
+
+1. Install Winlator from its [releases page](https://github.com/brunodev85/winlator/releases) and create a container. In
+   its settings, keep drive **D:** pointed at the phone's **Download** folder (the default).
+2. Download `SteamSetup.exe` from [store.steampowered.com/about](https://store.steampowered.com/about/) on the phone. It
+   lands in Download, so it shows up as drive D: in Winlator.
+3. Start the container, open drive D: and run `SteamSetup.exe`. Untick **Run Steam** at the end, then start Steam from
+   the desktop. If Steam shows empty boxes instead of letters, install the core fonts in Winlator's settings.
+4. Log in, and buy *Drunken Goddess Reflux* in Steam (or in the Steam app on your phone; it's the same account).
+5. In Steam, open **Settings → Storage**, add a new library on drive **D:**, and install the game there. The game's
+   files now sit in the phone's Download folder, under `SteamLibrary/steamapps/common/`.
+6. Open Reflux Player, press **Choose game folder** and pick the game's folder in `Download/SteamLibrary/steamapps/common`.
+
+Once the pack is made you can uninstall the game in Steam and remove Winlator.
 
 ### The other way: Reflux Importer on a computer
 You can still make the pack on a computer with **Reflux Importer** (`RefluxImporter-<version>.zip` on the Releases page,
@@ -95,9 +128,16 @@ The macOS build provides a test / mod menu, which allows you to skip levels, tel
 This tool is incredibly new, and is mainly coded using Claude Code. Any bugs, issues, or glitches can be posted in the [issues](https://github.com/Hector6729/reflux-player/issues) section of the repository. Doing this for any bug / issue would enormously help the tool's development. 
 
 ## Not affiliated
-Reflux Player is a fan project. It is not made, endorsed or supported by the makers of *Drunken Goddess Reflux*.
-All rights to the game and its content stay with their owners.
+Reflux Player is an unofficial fan project. It is not made, endorsed or supported by the makers of *Drunken Goddess Reflux*,
+and their names and the game's title are used only to say which game it plays.
+
+All of the game's assets (pictures, sounds, music, models, films, text and data) are copyrighted by their respective owners,
+and all rights to them stay with those owners. Nothing in this project grants any right to them.
+
+The data pack that Reflux Player or Reflux Importer makes is a copy of those assets, made from your own copy of the game for
+your own use. Do not redistribute it: don't upload it, share it, or include it in other projects, in whole or in part. Issues
+and pull requests that contain game assets or packs will be removed.
 
 ## Licence
 The code in this repository is under the Apache License 2.0 (see [LICENSE](LICENSE)). It covers this project's own code only,
-not the game. Third-party software and its licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+not the game, its assets, or any pack made from them. Third-party software and its licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
