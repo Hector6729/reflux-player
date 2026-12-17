@@ -21,33 +21,34 @@ static class Film
         var sw = System.Diagnostics.Stopwatch.StartNew(); int copied = 0, drawn = 0, loops = 0, failed = 0;
         var dir = Path.Combine(outDir, "Movies");
         string Out(string movie) { var f = Path.Combine(dir, movie + ".mp4"); Directory.CreateDirectory(Path.GetDirectoryName(f)!); return f; }
-        void Try(string what, Action a) { try { a(); } catch (Exception e) { Interlocked.Increment(ref failed); log($"FAILED film {what}: {e.Message}"); } }
+        void Try(string what, Action a) { try { a(); } catch (Exception e) { Interlocked.Increment(ref failed); log($"FAILED film {what}: {e.Message}"); } Progress.Tick(); }
 
         // 1. the game's own films
         var movies = p.Files.Keys.Where(k => k.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) && k.Contains("/Content/")).ToList();
-        var root = FamAnimData.CommonFolder(movies);
+        var root = FamAnimData.CommonFolder(movies); Progress.Begin("films-copy", movies.Count);
         Parallel.ForEach(movies, m => Try(m, () => { File.WriteAllBytes(Out(m[(root.Length + 1)..^4]), p.Files[m].Read()); Interlocked.Increment(ref copied); }));
 
         // 2. the flipbook films
         var books = new Dictionary<string, (string Front, string Back)>();
         var cfg = ProjectTable.Load("FamAnimData.project.json"); var anims = FamAnimData.Anims(new Ctx { P = p, Out = outDir, Log = log }, cfg, books);
-        var hold = (JObject)cfg["filmHold"]!;
+        var hold = (JObject)cfg["filmHold"]!; Progress.Begin("films-draw", books.Count);
         Parallel.ForEach(books, new ParallelOptions { MaxDegreeOfParallelism = 2 }, b => Try(b.Key, () =>
         {
             Draw(p, b.Value.Front, b.Value.Back, b.Key.Contains((string)hold["nameContains"]!) ? (int)hold["frames"]! : 0, Out(b.Key)); Interlocked.Increment(ref drawn);
         }));
 
         // 2b. phones: films above 1080 lines or level 4.2 are more than many phones' decoders take; made smaller first (loops are made from them)
-        int shrunk = 0;
+        int shrunk = 0; var all = Directory.GetFiles(dir, "*.mp4", SearchOption.AllDirectories);
+        if (target == Target.Phone) Progress.Begin("films-shrink", all.Length);
         if (target == Target.Phone)
-            Parallel.ForEach(Directory.GetFiles(dir, "*.mp4", SearchOption.AllDirectories), new ParallelOptions { MaxDegreeOfParallelism = 3 }, f => Try(Path.GetFileName(f), () =>
+            Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = Video.OnPhone ? 2 : 3 /* a phone has few video encoders */ }, f => Try(Path.GetFileName(f), () =>
             {
                 var (h, level) = Mp4.Size(File.ReadAllBytes(f)); if (h <= 1080 && level <= 42) return;
                 var tmp = f + ".small.mp4"; Video.Shrink(f, tmp, 1080); File.Move(tmp, f, true); Interlocked.Increment(ref shrunk);
             }));
 
         // 3. the loops
-        var looping = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] == true).Select(a => (string)a["movie"]!).Distinct();
+        var looping = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] == true).Select(a => (string)a["movie"]!).Distinct().ToList(); Progress.Begin("films-loop", looping.Count);
         Parallel.ForEach(looping, m => Try(m + "_LOOP", () =>
         {
             var f = Out(m); if (!File.Exists(f)) throw new FileNotFoundException("no film", m);

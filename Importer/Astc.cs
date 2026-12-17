@@ -16,7 +16,7 @@ static unsafe class Astc
     /// <summary>Whether the encoder is there (ASTC_NONE=1 acts as if not, for testing).</summary>
     public static bool Ok => ok ??= Environment.GetEnvironmentVariable("ASTC_NONE") != "1" && (OperatingSystem.IsAndroid() || Find() != null);
     static bool? ok;
-    static string? Find() => OperatingSystem.IsAndroid() ? "libreflux_astc.so"
+    static string? Find() => OperatingSystem.IsAndroid() ? (Environment.GetEnvironmentVariable("REFLUX_ASTC") is { Length: > 0 } a && File.Exists(a) ? a : "libreflux_astc.so")
         : new[] { Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "reflux_astc.dll" : OperatingSystem.IsMacOS() ? "libreflux_astc.dylib" : "libreflux_astc.so"),
                   Environment.GetEnvironmentVariable("REFLUX_ASTC") ?? "" }.FirstOrDefault(f => f != "" && File.Exists(f));
 

@@ -3,33 +3,52 @@
 An **unofficial** player for *Drunken Goddess Reflux* on **Mac** and **Android**.
 
 Reflux Player contains nothing from the game: no pictures, sounds, models, films, text or data.
-It plays **your own copy**. You turn your copy into a data pack with **Reflux Importer** (in this repository),
-and Reflux Player reads that pack. Your game folder is only read, never changed, and nothing is sent anywhere.
+It plays **your own copy**. The first time you open it, you choose your game files and the app turns them into a data pack,
+which it then reads. (It uses **Reflux Importer**, in this repository, built into the app; the importer also runs on its own
+on a computer.) Your game folder is only read, never changed, and nothing is sent anywhere.
 
 ## What you need
-- Your own installed copy of *Drunken Goddess Reflux* (the Windows version; copy its folder to your Mac if that's where you import).
-- A Mac with Apple silicon, or an Android phone or tablet (64-bit, Android 10 or later).
-- A computer to run the importer once (macOS or Windows) with the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-- For Android also: [Android platform tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) and USB debugging on
-  the phone.
+- Your own copy of *Drunken Goddess Reflux* (the Windows version): its installed folder, or the zip it came in.
+- A Mac with Apple silicon (macOS 12 or later), or an Android phone or tablet (64-bit, Android 10 or later).
+
+That's all. The app makes its data pack itself from your game files, so you only need the app. A computer is not needed for
+Android.
 
 ## Getting started
-1. Download from the [Releases](../../releases) page:
-   - `RefluxPlayer-<version>-mac.zip` (Mac) and/or `RefluxPlayer-<version>-android.apk` (Android: one file, install it like any APK)
-   - `RefluxImporter-<version>.zip` (the importer, for Mac or Windows)
-2. Unzip the importer and run it:
-   - **Mac:** double-click `RefluxImporter.command` and drag your game folder into the window when it asks. The pack goes to
-     `~/Library/Application Support/Reflux Player/Pack`, where the Mac app finds it.
-   - **Windows:** double-click `RefluxImporter.bat` (for a phone, run `RefluxImporter.bat --phone` from a command prompt or `./RefluxImporter.bat --phone` if the other gives an error).
-   - **Phone or tablet:** run it with `--phone`, with the device connected by USB and USB debugging on. The importer makes the
-     pack and copies it onto the device with `adb`. Without `adb`, it prints the command to copy it yourself.
-3. Start Reflux Player. Without a pack it shows how to import; press **Check again** when you're done.
+### Mac
+1. Download `RefluxPlayer-<version>-mac.zip` from the [Releases](../../releases) page, unzip it and open **Reflux Player**.
+2. Press **Choose game** and pick the folder your game is installed in (or the game's zip).
+3. Wait about a minute while the pack is made. The game starts by itself when it's ready.
 
-Importing takes about a minute on a Mac (a phone pack takes about two, because films are made smaller for phones). The pack
-is about 1.7 GB (Mac) or 1.3 GB (phone).
+The pack goes to `~/Library/Application Support/Reflux Player/Pack`.
 
-The Mac app and the importer are not signed by Apple, so macOS stops each one the first time: open it once, then go to
+### Android phone or tablet
+1. Copy your game to the phone: the game's folder (for example into Download), or the zip you downloaded.
+2. Download `RefluxPlayer-<version>-android.apk` from the [Releases](../../releases) page on the phone and install it like any APK.
+3. Open it, press **Choose game folder** or **Choose game zip**, and pick your game.
+4. Wait a few minutes while the pack is made. Keep the app open; the screen stays on. Afterwards you can delete the game's
+   files from the phone.
+
+The pack is about 1.7 GB (Mac) or 1.3 GB (phone). Making it needs about 2 GB free (3 GB from a zip, which is unpacked for a
+while). Your game files are only read, never changed, and nothing is sent anywhere. If making the pack fails, the reason is
+shown on screen and every step is written to `import.log` next to the pack; please attach it to an
+[issue](https://github.com/Hector6729/reflux-player/issues).
+
+The Mac app is not signed by Apple, so macOS stops it the first time: open it once, then go to
 **System Settings → Privacy & Security** and click **Open Anyway**.
+
+### The other way: Reflux Importer on a computer
+You can still make the pack on a computer with **Reflux Importer** (`RefluxImporter-<version>.zip` on the Releases page,
+for Mac or Windows, needs the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0)), then press
+**Check again** in the app:
+- **Mac:** double-click `RefluxImporter.command` and drag your game folder into the window when it asks. The pack goes where
+  the Mac app finds it.
+- **Windows:** double-click `RefluxImporter.bat` (for a phone, run `RefluxImporter.bat --phone` from a command prompt or `./RefluxImporter.bat --phone` if the other gives an error).
+- **Phone or tablet:** run it with `--phone`. With the device connected by USB and USB debugging on, it copies the pack onto
+  the device with [`adb`](https://developer.android.com/tools/releases/platform-tools); without `adb`, it prints the command to
+  copy it yourself.
+
+The importer is not signed either: on a Mac, allow it once the same way as the app.
 
 ## Checking your download
 Each release lists the SHA-256 checksum of every file, in its notes and in `SHA256SUMS.txt`. Check a file with
@@ -37,7 +56,8 @@ Each release lists the SHA-256 checksum of every file, in its notes and in `SHA2
 
 ## Updates
 Reflux Player and the importer check this repository's latest release when they start and show a link if there is a newer
-one. Nothing is downloaded by itself. When an update needs a new pack, the app says so: run the new importer again.
+one. Nothing is downloaded by itself. When an update needs a new pack, the app says so: choose your game again in the app
+(or run the new importer).
 
 ## Options of the importer
 ```
@@ -46,8 +66,10 @@ RefluxImporter [--game <folder>] [--phone] [--out <folder>] [--no-copy] [--no-up
 
 ## What's in this repository
 - `Importer/`: the source of Reflux Importer (C#, .NET 10). It contains no game content: it reads your copy at import time.
-- `native/`: the picture encoder for phone packs (ARM's astc-encoder plus a small C wrapper).
+- `native/`: the picture encoder for phone packs (ARM's astc-encoder plus a small C wrapper) and the Android film library
+  (Android's own video codecs).
 - `tools/release_importer.sh`: builds the importer's release zip.
+- `tools/build_mac.sh`, `tools/build_android.sh`: build the importer as a native library for the apps (.NET NativeAOT).
 
 The Reflux Player app itself is published as ready-made builds on the Releases page.
 
@@ -60,6 +82,9 @@ dotnet bin/Release/net10.0/RefluxImporter.dll --game <your game folder>
 Phone packs use ARM's astc-encoder (in `native/`, Apache-2.0) to compress pictures. The release zip includes it for Mac and
 Windows; to build it yourself: `native/build.sh mac <folder>` (Windows: the `native-libs` workflow in `.github/workflows`).
 Put the library next to `RefluxImporter.dll`. Without it, a Mac pack stores about 150 pictures uncompressed (1.9 GB instead of 1.7 GB).
+
+The apps carry the importer as a native library: `tools/build_mac.sh <folder>` and `tools/build_android.sh <folder>` (needs
+the Android NDK) build it with .NET NativeAOT.
 
 ## Dev Implementations
 

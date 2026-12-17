@@ -37,7 +37,8 @@ graphics chips.
 Optional, not included: **ISPC Texture Compressor** by Intel (MIT), https://github.com/GameTechDev/ISPCTextureCompressor,
 used only if its library is placed next to the importer (re-encoded Mac pictures as BC7; phone pictures if ARM's is missing).
 
-Films the importer draws are encoded by the operating system's own encoder (macOS `avconvert`, Windows Media Foundation).
+Films the importer draws are encoded by the operating system's own encoder (macOS `avconvert`, Windows Media Foundation,
+Android's media codecs).
 
 ## Reflux Player
 Reflux Player uses the Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States
@@ -47,3 +48,7 @@ The app includes the engine's own third-party components (the Mac app carries th
 bundle), among them the
 **Roboto** font (Apache-2.0) and the **Bink Audio** decoder. The Android app also includes Google's Android Games SDK
 quality library (`libvkquality`, Apache-2.0).
+
+Reflux Player also carries Reflux Importer, so it can make its pack itself: compiled ahead of time with **.NET**
+(the .NET runtime and libraries, MIT, https://github.com/dotnet/runtime) together with the libraries listed above and
+ARM's **astc-encoder** (Apache-2.0).

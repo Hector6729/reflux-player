@@ -50,8 +50,10 @@ static class Import
         try
         {
             log("reading the game's program for its data layouts");
+            parts ??= new HashSet<string>();
+            Progress.Reset(parts.Count == 0 ? 9 : 1 + parts.Count + (parts.Contains("films") ? 3 : 0)); Progress.Begin("layouts", 1);
             var usmap = Path.Combine(tmp, "game.usmap"); File.WriteAllBytes(usmap, new Mappings(File.ReadAllBytes(exe)).ToUsmap());
-            var p = Game.OpenPaks(paks, usmap); int failures = 0; parts ??= new HashSet<string>();
+            var p = Game.OpenPaks(paks, usmap); int failures = 0; Progress.Tick();
             Pack.Build(p, "recipes.json", work, target, parts, s => { if (s.StartsWith("FAILED")) Interlocked.Increment(ref failures); log(s); });
             if (parts.Count > 0) return failures; // a partial pack (testing) stays in outDir.new
             if (failures > 0 || !File.Exists(Path.Combine(work, "manifest.json"))) return Math.Max(failures, 1);

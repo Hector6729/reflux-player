@@ -10,4 +10,3 @@ Pack/
 *.mp4
 dist/
 tools/bin/
-Importer/AotRoots.cs

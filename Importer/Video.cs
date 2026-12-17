@@ -16,6 +16,8 @@ static unsafe class Video
     internal static delegate* unmanaged<nint, byte*, int, int, int> HostPush;
     internal static delegate* unmanaged<nint, int> HostEnd;
     internal static delegate* unmanaged<byte*, byte*, int, int> HostShrink;
+    /// <summary>Films are made with the Android app's codecs (few encoders at a time).</summary>
+    internal static bool OnPhone => HostShrink != null;
 
     /// <summary>count frames of w x h at fps frames a second (frame(i) gives frame i's RGBA) -> H.264 .mp4 at outPath.</summary>
     public static void Encode(Func<int, byte[]> frame, int count, int w, int h, double fps, string outPath)

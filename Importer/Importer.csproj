@@ -5,7 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1.3</Version>
+    <Version>0.2.0</Version>
     <!-- the repository uses SHA-256 commits, which source linking cannot read -->
     <EnableSourceLink>false</EnableSourceLink>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
@@ -22,8 +22,8 @@
     <EmbeddedResource Include="Data\*.project.json;Data\*.patches.json" LogicalName="Data/%(Filename)%(Extension)" />
     <EmbeddedResource Include="recipes.json" LogicalName="recipes.json" />
   </ItemGroup>
-  <!-- native builds: generic methods to compile in advance (AotRoots.cs, generated; not in the repo yet) -->
-  <PropertyGroup Condition="Exists('AotRoots.cs')"><DefineConstants>$(DefineConstants);AOT_ROOTS</DefineConstants></PropertyGroup>
+  <!-- native builds: generic methods to compile in advance (AotRoots.g.cs, made by ../tools/AotRoots during the build) -->
+  <PropertyGroup Condition="'$(PublishAot)' == 'true'"><DefineConstants>$(DefineConstants);AOT_ROOTS</DefineConstants></PropertyGroup>
   <!-- the Android library (NativeLib=Shared): no command line -->
   <PropertyGroup Condition="'$(NativeLib)' != ''"><OutputType>Library</OutputType></PropertyGroup>
   <ItemGroup Condition="'$(NativeLib)' != ''"><Compile Remove="Program.cs" /></ItemGroup>

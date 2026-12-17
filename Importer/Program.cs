@@ -12,6 +12,11 @@ if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported) Refl
 if (args.Length == 0 || args[0].StartsWith("--") || args[0] == "import") { Environment.ExitCode = Reflux.Import.Run(args.SkipWhile(a => a == "import").ToArray()); return; }
 var cmd = args[0];
 if (Environment.GetEnvironmentVariable("CUE4LOG") == "1") Serilog.Log.Logger = new Serilog.LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(new ConsoleSink()).CreateLogger();
+if (cmd == "unzip-game") // unzip-game <zip> <dest>: what the Android app does with a game zip (testing)
+{
+    var sw = System.Diagnostics.Stopwatch.StartNew(); var why = GameZip.Extract(args[1], args[2], Console.WriteLine);
+    Console.WriteLine((why ?? "done") + $" in {sw.Elapsed.TotalSeconds:F1} s"); return;
+}
 if (cmd == "usmap") // usmap <exe> <out.usmap>
 {
     var sw = System.Diagnostics.Stopwatch.StartNew(); var m = new Mappings(File.ReadAllBytes(args[1]));

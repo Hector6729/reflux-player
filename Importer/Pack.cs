@@ -9,8 +9,8 @@ static class Pack
         void Step(string kind, IEnumerable<Recipe> list, string ext, Func<Recipe, byte[]?> make)
         {
             if (parts.Count > 0 && !parts.Contains(kind)) return;
-            var sw = System.Diagnostics.Stopwatch.StartNew(); int n = 0;
-            Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2) }, x =>
+            var sw = System.Diagnostics.Stopwatch.StartNew(); int n = 0; var items = list.ToList(); Progress.Begin(kind, items.Count);
+            Parallel.ForEach(items, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2) }, x =>
             {
                 try
                 {
@@ -19,6 +19,7 @@ static class Pack
                     Interlocked.Increment(ref n); Interlocked.Increment(ref done);
                 }
                 catch (Exception e) { Interlocked.Increment(ref failed); log($"FAILED {x.Pack}: {e.GetType().Name}: {e.Message}"); }
+                Progress.Tick();
             });
             log($"{kind}: {n} in {sw.Elapsed.TotalSeconds:F1} s");
         }
@@ -28,7 +29,7 @@ static class Pack
         if (parts.Count == 0 || parts.Contains("films")) { var (d, f) = Film.Build(p, outDir, target, log); done += d; failed += f; } // <out>/Movies
         if (parts.Count == 0 || parts.Contains("data"))
         {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sw = System.Diagnostics.Stopwatch.StartNew(); Progress.Begin("data", 1);
             try { Converters.Run(new Ctx { P = p, Out = Path.Combine(outDir, "Data"), Log = log }, Array.Empty<string>()); done++; }
             catch (Exception e) { failed++; log($"FAILED data: {e.Message}"); }
             log($"data: {sw.Elapsed.TotalSeconds:F1} s");
