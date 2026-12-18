@@ -92,6 +92,12 @@ Reflux Player and the importer check this repository's latest release when they 
 one. Nothing is downloaded by itself. When an update needs a new pack, the app says so: choose your game again in the app
 (or run the new importer).
 
+## Scripts
+The test menu (the **T** button, or **M** on a Mac) has a **Scripts** tab that runs Lua 5.4 scripts inside the game: type
+one there, or put `.lua` files into the `Scripts` folder, which the app makes with a short guide and two examples when you
+first open the tab. On a phone it's `Android/data/com.refluxplayer.app/files/Scripts`, reachable over USB. Scripts can
+change anything in the running game, your saves too: only run scripts you trust.
+
 ## Options of the importer
 ```
 RefluxImporter [--game <folder>] [--phone] [--out <folder>] [--no-copy] [--no-update-check]
