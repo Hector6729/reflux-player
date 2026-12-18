@@ -13,7 +13,8 @@ static class Import
     {
         string? Opt(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         bool phone = args.Contains("--phone");
-        Console.WriteLine($"Reflux Importer {Version}: makes the data pack for Reflux Player from your own copy of the game.\n");
+        Console.WriteLine($"Reflux Importer {Version}: makes the data pack for Reflux Player from your own copy of the game.");
+        Console.WriteLine("Unofficial fan project. The game's assets are copyrighted by their owners; the pack is for your own use only: don't share it.\n");
         if (!args.Contains("--no-update-check")) Update.Check("Reflux Importer", Version);
         var game = Opt("--game") ?? Ask("Drag your game's folder here (or type its path), then press Enter: ");
         game = Root(game.Trim().Trim('"', '\'').Replace("\\ ", " "));
