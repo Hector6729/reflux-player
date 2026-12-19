@@ -18,6 +18,9 @@ on a computer.) Your game folder is only read, never changed, and nothing is sen
 
 ## What you need
 - Your own copy of *Drunken Goddess Reflux* (the Windows version): its installed folder, or the zip it came in.
+  Use game version **1.0.1**. Version 1.0.2 isn't supported yet: players report that the intro is skipped and objects don't
+  react. To check on Windows, right-click `PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` (in
+  `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64`) and open **Properties → Details → Product version**.
 - A Mac with Apple silicon (macOS 12 or later), or an Android phone or tablet (64-bit, Android 10 or later).
 
 That's all. The app makes its data pack itself from your game files, so you only need the app. A computer is not needed for
