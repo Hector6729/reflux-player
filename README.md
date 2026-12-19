@@ -26,7 +26,7 @@ Android, not even to get the game ([see below](#no-computer-get-the-game-with-st
 ## Getting started
 ### Mac
 1. Download `RefluxPlayer-<version>-mac.zip` from the [Releases](../../releases) page, unzip it and open **Reflux Player**.
-2. Press **Choose game** and pick the folder your game is installed in (or the game's zip).
+2. Press **Choose game** and pick the folder your game is installed in (or the game's zip) (preferably version 1.0.1).
 3. Wait about a minute while the pack is made. The game starts by itself when it's ready.
 
 The pack goes to `~/Library/Application Support/Reflux Player/Pack`.
