@@ -23,6 +23,7 @@ on a computer.) Your game folder is only read, never changed, and nothing is sen
   Use game version **1.0.1**. Version 1.0.2 isn't supported yet: players report that the intro is skipped and objects don't
   react. To check on Windows, right-click `PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` (in
   `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64`) and open **Properties → Details → Product version**.
+  Steam already updated your game? [Get version 1.0.1 back](#steam-updated-the-game-get-version-101-back).
 - A Mac with Apple silicon (macOS 12 or later), or an Android phone or tablet (64-bit, Android 10 or later).
 
 That's all. The app makes its data pack itself from your game files, so you only need the app. A computer is not needed for
@@ -74,6 +75,29 @@ Steam account.
 6. Open Reflux Player, press **Choose game folder** and pick the game's folder in `Download/SteamLibrary/steamapps/common`.
 
 Once the pack is made you can uninstall the game in Steam and remove Winlator.
+
+### Steam updated the game? Get version 1.0.1 back
+Steam only installs the newest version, but its built-in console can download an older one of a game you own. Your
+installed game and your saves aren't touched. You need Steam on a computer, logged in to the account that owns the game,
+and about 1.2 GB of free space.
+
+1. Find the ID of version 1.0.1: open the game's [list of versions on SteamDB](https://steamdb.info/depot/4150721/manifests/)
+   (it may ask you to sign in with Steam) and copy the **Manifest ID** of the entry from **11 December 2026**, the day
+   1.0.1 came out. The entries from after that are newer versions.
+2. Open Steam's console: type `steam://nav/console` into your browser's address bar, press Enter and allow it to open
+   Steam. Steam now has a **Console** tab.
+3. Type this into the box at the bottom, with the ID you copied at the end, and press Enter:
+   ```
+   download_depot 4150720 4150721 <Manifest ID>
+   ```
+   `4150720` is the game and `4150721` its files.
+4. Wait. Steam may show no progress until it prints **Depot download complete** and the folder it saved the game in. On Windows
+   that's usually `C:\Program Files (x86)\Steam\steamapps\content\app_4150720\depot_4150721`.
+5. Check the version as described in [What you need](#what-you-need). If it isn't 1.0.1, try the entry next to it in the list.
+6. Copy the folder somewhere safe, then choose it in Reflux Player (or copy it to your phone first).
+
+If Steam says **Manifest not available**, check the ID for typos. If it still says so, Steam no longer offers that version.
+Don't download the game from other sites: those copies can contain malware.
 
 ### The other way: Reflux Importer on a computer
 You can still make the pack on a computer with **Reflux Importer** (`RefluxImporter-<version>.zip` on the Releases page,
