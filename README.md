@@ -20,10 +20,13 @@ on a computer.) Your game folder is only read, never changed, and nothing is sen
 
 ## What you need
 - Your own copy of *Drunken Goddess Reflux* (the Windows version): its installed folder, or the zip it came in.
-  Use game version **1.0.1**. Version 1.0.2 isn't supported yet: players report that the intro is skipped and objects don't
-  react. To check on Windows, right-click `PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` (in
+  Game versions **1.0.1 and 1.0.2** work (1.0.2 needs Reflux Player 0.2.4 or newer). A newer version of the game may not work
+  until Reflux Player is updated for it. To check your version on Windows, right-click `PUKEY_GODDESS_SHOT_TRICK-Win64-Shipping.exe` (in
   `PUKEY_GODDESS_SHOT_TRICK/Binaries/Win64`) and open **Properties → Details → Product version**.
-  Steam already updated your game? [Get version 1.0.1 back](#steam-updated-the-game-get-version-101-back).
+  Steam updated your game and it stopped working here? [Get an older version back](#steam-updated-the-game-get-an-older-version-back).
+
+  **Already made a pack from 1.0.2 with 0.2.3 or older?** Then the intro is skipped and objects don't
+  react. Update to 0.2.4: it notices this and asks you to choose your game again. Your saves are kept.
 - A Mac with Apple silicon (macOS 12 or later), or an Android phone or tablet (64-bit, Android 10 or later).
 
 That's all. The app makes its data pack itself from your game files, so you only need the app. A computer is not needed for
@@ -32,7 +35,7 @@ Android, not even to get the game ([see below](#no-computer-get-the-game-with-st
 ## Getting started
 ### Mac
 1. Download `RefluxPlayer-<version>-mac.zip` from the [Releases](../../releases) page, unzip it and open **Reflux Player**.
-2. Press **Choose game** and pick the folder your game is installed in (or the game's zip) (preferably version 1.0.1).
+2. Press **Choose game** and pick the folder your game is installed in (or the game's zip).
 3. Wait about a minute while the pack is made. The game starts by itself when it's ready.
 
 The pack goes to `~/Library/Application Support/Reflux Player/Pack`.
@@ -76,7 +79,7 @@ Steam account.
 
 Once the pack is made you can uninstall the game in Steam and remove Winlator.
 
-### Steam updated the game? Get version 1.0.1 back
+### Steam updated the game? Get an older version back
 Steam only installs the newest version, but its built-in console can download an older one of a game you own. Your
 installed game and your saves aren't touched. You need Steam on a computer, logged in to the account that owns the game,
 and about 1.2 GB of free space.

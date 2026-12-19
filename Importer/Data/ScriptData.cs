@@ -15,19 +15,21 @@ public static class ScriptData
     public static void Build(Ctx c)
     {
         var all = new JObject();
-        int n = 0, ops = 0;
+        int n = 0, ops = 0, built = 0;
+        bool compiled = Environment.GetEnvironmentVariable("SCRIPTS") == "compiled"; // a development check: leave the source text aside
         foreach (var pkg in c.Packages(Root))
         {
             var asset = c.Exports(pkg).FirstOrDefault(e => e.ExportType == "CBS_ScriptAsset");
             if (asset == null) continue;
-            var src = asset.GetOrDefault<string>("SourceText");
-            if (src == null) continue;
+            var src = compiled ? null : asset.GetOrDefault<string>("SourceText");
             var name = asset.Name;
-            try { var a = ScriptCompiler.Compile(src); all[name] = a; ops += a.Count; n++; }
+            // game version 1.0.2 and later: no source text any more, only the compiled commands (ScriptAssets.cs)
+            try { var a = src != null ? ScriptCompiler.Compile(src) : ScriptAssets.Compile(c.Json(pkg)); all[name] = a; ops += a.Count; n++; if (src == null) built++; }
             catch (Exception e) { throw new Exception($"{pkg}: {e.Message}", e); }
         }
+        if (n == 0) throw new Exception("No scene scripts found in this copy of the game, so there would be no story and nothing to interact with.");
         c.Write("Scripts.json", all.ToString(Formatting.None));
-        c.Log($"scripts: {n} scripts, {ops} ops");
+        c.Log($"scripts: {n} scripts, {ops} ops{(built > 0 ? $", {built} from compiled commands" : "")}");
     }
 }
 
