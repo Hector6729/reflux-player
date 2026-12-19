@@ -2,6 +2,8 @@
 
 An **unofficial** player for *Drunken Goddess Reflux* on **Mac** and **Android**.
 
+**Discord:** [discord.gg/gVyUCrePz7](https://discord.gg/gVyUCrePz7) for help, news and testing.
+
 > [!IMPORTANT]
 > **Unofficial fan project.** Reflux Player is not made, endorsed or supported by the makers of *Drunken Goddess Reflux*.
 >
