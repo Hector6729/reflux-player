@@ -44,6 +44,9 @@ Android's media codecs).
 Reflux Player uses the Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States
 of America and elsewhere. Unreal® Engine, Copyright 1998–2026, Epic Games, Inc. All rights reserved.
 
+The project in `Player/` needs the Unreal Engine, which is not included and has its own licence (https://www.unrealengine.com/eula). `Player/Source/DrunkenGoddess/Lua`
+contains Lua's source with its licence.
+
 The app includes the engine's own third-party components (the Mac app carries their notices as `NOTICES.txt` inside the app
 bundle), among them the
 **Roboto** font (Apache-2.0) and the **Bink Audio** decoder. The Android app also includes Google's Android Games SDK

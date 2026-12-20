@@ -142,7 +142,14 @@ RefluxImporter [--game <folder>] [--phone] [--out <folder>] [--no-copy] [--no-up
 - `tools/release_importer.sh`: builds the importer's release zip.
 - `tools/build_mac.sh`, `tools/build_android.sh`: build the importer as a native library for the apps (.NET NativeAOT).
 
-The Reflux Player app itself is published as ready-made builds on the Releases page.
+- `Player/`: the Unreal 5.8 project of the Reflux Player app for Mac and Android: code, materials and build scripts. Where the app
+  shows the game's pictures and models, the project only has blank stand-ins; they are filled from your own pack when the app starts.
+  How to build it: [Player/README.md](Player/README.md).
+
+Ready-made builds of the app are on the Releases page.
+
+Want to help? Open an issue or a pull request. Please never include anything taken from the game, not even a screenshot of its files
+or a part of a pack: `Player/Tools/check_clean.py` must pass.
 
 ## Building the importer
 ```
@@ -156,6 +163,14 @@ Put the library next to `RefluxImporter.dll`. Without it, a Mac pack stores abou
 
 The apps carry the importer as a native library: `tools/build_mac.sh <folder>` and `tools/build_android.sh <folder>` (needs
 the Android NDK) build it with .NET NativeAOT.
+
+## If the app crashes on Android
+From 0.2.6 on, open the app once more after a crash: it saves `RefluxPlayer-crash-report.txt` in your Downloads folder. Attach it to an
+[issue](https://github.com/Hector6729/reflux-player/issues). It holds your phone's model, Android version, memory and graphics driver, how far the
+app got, and the app's lines in Android's log. Nothing is sent by itself.
+
+On phones with about 4 GB of memory the app turns on a **low-memory mode** by itself. You can change it in the test menu (**T**) under
+**Picture**; restart the app afterwards.
 
 ## Dev Implementations
 

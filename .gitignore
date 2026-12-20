@@ -10,3 +10,8 @@ Pack/
 *.mp4
 dist/
 tools/bin/
+# the Unreal project: its own index and pictures are ours, what it builds is not kept
+!Player/Content/Pack/
+!Player/Content/Ours/**/*.dgt
+Player/Build/Android_ASTC/
+__pycache__/
