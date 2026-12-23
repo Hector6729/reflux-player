@@ -145,6 +145,7 @@ void ADGGameMode::StartPlay()
 		return;
 	}
 	Super::StartPlay(); if (FDGAssets::Public()) FDGPublic::CheckUpdate(GetGameInstance());
+	FDGAssets::Cursors(GetGameInstance()->GetGameViewportClient());
 	if (UDGUI* U = GetGameInstance()->GetSubsystem<UDGUI>()) U->Begin();
 	AddTButton(GetGameInstance());
 }

@@ -3,3 +3,11 @@
 #pragma once
 #include "CoreMinimal.h"
 void DGCrumb(const FString& Text);
+/** The experimental OpenGL choice (test menu > Picture; Android only, used from the next start). A file in the app's files folder, read before the graphics start:
+    if OpenGL does not draw its first second of pictures, the next start goes back to Vulkan by itself. */
+bool DGOpenGLChosen();
+void DGChooseOpenGL(bool bOn);
+/** Frame pacing (Swappy, Google's library that hands finished pictures to the screen) switched off in the test menu > Picture (Android only, from the next start):
+    for phones whose driver crashes there. A file in the app's files folder, read before the graphics start. */
+bool DGSwappyOff();
+void DGSetSwappyOff(bool bOff);

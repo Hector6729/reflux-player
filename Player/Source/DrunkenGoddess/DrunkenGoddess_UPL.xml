@@ -193,6 +193,59 @@ import android.database.Cursor;
 		try { while (o.size() < most && (n = in.read(b)) > 0) o.write(b, 0, n); } finally { in.close(); }
 		return o.toString("ISO-8859-1");
 	}
+	// Tombstone reading (AOSP system/core/debuggerd/proto/tombstone.proto): pid 5, tid 6, signal 10 (name 2, code name 4, fault address 9 when 8 says so),
+	// abort message 14, threads 16 (map entry: key 1, Thread 2: id 1, name 2, backtrace 4: rel_pc 1, function 4, offset 5, file 6, build id 8).
+	private static long[] refluxVar(byte[] b, int i) { long r = 0; int sh = 0; while (true) { int c = b[i++] & 255; r |= (long)(c & 127) << sh; sh += 7; if (c < 128) return new long[] { r, i }; } }
+	/** Fields of one message: {field, wire type, value or start, length}. */
+	private static java.util.List<long[]> refluxFields(byte[] b, int from, int to)
+	{
+		java.util.List<long[]> o = new java.util.ArrayList<long[]>(); int i = from;
+		while (i < to)
+		{
+			long[] k = refluxVar(b, i); i = (int)k[1]; int f = (int)(k[0] >>> 3), w = (int)(k[0] & 7);
+			if (w == 0) { long[] v = refluxVar(b, i); i = (int)v[1]; o.add(new long[] { f, 0, v[0], 0 }); }
+			else if (w == 2) { long[] n = refluxVar(b, i); i = (int)n[1]; o.add(new long[] { f, 2, i, n[0] }); i += (int)n[0]; }
+			else if (w == 1) i += 8; else if (w == 5) i += 4; else throw new IllegalStateException("wire " + w);
+		}
+		if (i != to) throw new IllegalStateException("cut");
+		return o;
+	}
+	private static String refluxStr(byte[] b, long[] f) throws Exception { return new String(b, (int)f[2], (int)f[3], "UTF-8"); }
+	private static String refluxTombstone(byte[] b) throws Exception
+	{
+		StringBuilder o = new StringBuilder(); long tid = -1; java.util.List<long[]> threads = new java.util.ArrayList<long[]>();
+		for (long[] f : refluxFields(b, 0, b.length))
+		{
+			if (f[0] == 6 && f[1] == 0) tid = f[2];
+			else if (f[0] == 2 && f[1] == 2) o.append("Android: ").append(refluxStr(b, f)).append("\n");
+			else if (f[0] == 14 && f[1] == 2) o.append("Abort message: ").append(refluxStr(b, f)).append("\n");
+			else if (f[0] == 10 && f[1] == 2)
+			{
+				String name = "", code = ""; long addr = 0; boolean hasAddr = false;
+				for (long[] g : refluxFields(b, (int)f[2], (int)(f[2] + f[3]))) { if (g[0] == 2 && g[1] == 2) name = refluxStr(b, g); else if (g[0] == 4 && g[1] == 2) code = refluxStr(b, g); else if (g[0] == 8 && g[1] == 0) hasAddr = g[2] != 0; else if (g[0] == 9 && g[1] == 0) addr = g[2]; }
+				o.append("Signal: ").append(name).append(" ").append(code).append(hasAddr ? " at 0x" + Long.toHexString(addr) : "").append("\n");
+			}
+			else if (f[0] == 16 && f[1] == 2) for (long[] g : refluxFields(b, (int)f[2], (int)(f[2] + f[3]))) if (g[0] == 2 && g[1] == 2) threads.add(g);
+		}
+		StringBuilder crashed = new StringBuilder(), rest = new StringBuilder();
+		for (long[] t : threads)
+		{
+			long id = -1; String name = ""; StringBuilder fr = new StringBuilder(); int n = 0;
+			for (long[] g : refluxFields(b, (int)t[2], (int)(t[2] + t[3])))
+			{
+				if (g[0] == 1 && g[1] == 0) id = g[2]; else if (g[0] == 2 && g[1] == 2) name = refluxStr(b, g);
+				else if (g[0] == 4 && g[1] == 2)
+				{
+					long pc = 0, off = 0; String fn = "", file = "", bid = "";
+					for (long[] h : refluxFields(b, (int)g[2], (int)(g[2] + g[3]))) { if (h[0] == 1 && h[1] == 0) pc = h[2]; else if (h[0] == 5 && h[1] == 0) off = h[2]; else if (h[0] == 4 && h[1] == 2) fn = refluxStr(b, h); else if (h[0] == 6 && h[1] == 2) file = refluxStr(b, h); else if (h[0] == 8 && h[1] == 2) bid = refluxStr(b, h); }
+					fr.append(String.format(java.util.Locale.ROOT, "  #%02d pc %016x  %s", n++, pc, file.substring(file.lastIndexOf('/') + 1))).append(fn.isEmpty() ? "" : " (" + fn + "+" + off + ")").append(bid.isEmpty() ? "" : " [" + bid + "]").append("\n");
+				}
+			}
+			StringBuilder to = id == tid ? crashed : rest; to.append(id == tid ? "Crashed thread: " : "Thread: ").append(name).append(" (").append(id).append(")\n").append(fr);
+		}
+		if (threads.isEmpty()) return null;
+		return o.append("\n").append(crashed).append("\n").append(rest).toString();
+	}
 	private void refluxReport() throws Exception
 	{
 		final android.content.SharedPreferences keep = getSharedPreferences("reflux_report", 0); final long last = keep.getLong("last", 0);
@@ -210,7 +263,13 @@ import android.database.Cursor;
 				if (!bad) try
 				{
 					java.io.InputStream in = e.getTraceInputStream();
-					if (in != null) { String t = refluxRead(in, 400000); trace.append(r == 5 ? t.replaceAll("[^\\x20-\\x7e]+", "\n").replaceAll("(?m)^.{0,5}\n", "") : t); }
+					if (in != null)
+					{
+						String t = refluxRead(in, 8000000), d = null;
+						// Android 12+: the crash as a "tombstone" (protocol buffer). Read out the threads with every step's file, function and address; the text alone loses the addresses.
+						if (r == 5) try { d = refluxTombstone(t.getBytes("ISO-8859-1")); } catch (Throwable x) { d = null; }
+						trace.append(d != null ? d : r == 5 ? t.replaceAll("[^\\x20-\\x7e]+", "\n").replaceAll("(?m)^.{0,5}\n", "") : t);
+					}
 				} catch (Throwable x) { trace.append(x.toString()); }
 				bad = true;
 			}

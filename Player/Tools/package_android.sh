@@ -7,7 +7,8 @@ export JAVA_HOME="$(ls -d "$HOME"/Library/Android/jdk-21*/Contents/Home 2>/dev/n
 python3 "$P/Tools/check_clean.py"; python3 "$P/Tools/set_version.py"
 "$E/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$P/RefluxPlayer.uproject" -target=RefluxPlayer -platform=Android -cookflavor=ASTC -clientconfig=$C \
  -build -cook -pak -stage -package -archive -archivedirectory="$OUT" -unattended -nop4 -utf8output -nodebuginfo > "$LOG" 2>&1 || { grep -aE "rror:|ERROR" "$LOG" | sort -u | head; exit 1; }
-F=$(grep -aoE "Failed to compile Material [^ ]+" "$LOG" | sort -u || true); [[ -z "$F" ]] || { echo "BROKEN MATERIALS: $F"; exit 1; }
+# Every material must compile for Vulkan. For OpenGL (the experimental choice) the depth-of-field blur stops Unreal's shader compiler with an internal error: the app leaves it out there (DGScript.cpp)
+F=$(grep -aoE "Failed to compile Material [^ ]+ for platform [A-Z0-9_]+" "$LOG" | grep -v "M_DG_Dof.M_DG_Dof for platform GLSL_ES3_1_ANDROID" | sort -u || true); [[ -z "$F" ]] || { echo "BROKEN MATERIALS: $F"; exit 1; }
 APK=$(ls "$OUT"/RefluxPlayer-Android-*.apk | head -1); [[ -f "$APK" ]] || { echo "no app made"; exit 1; }
 # look inside the finished app: its data file and the pak in it
 mkdir -p "$T/pak"; (cd "$T" && unzip -q "$APK" 'assets/*' && unzip -q assets/main.obb.png -d obb); cp -Rc "$T/obb/RefluxPlayer/Content" "$T/all"; PAK=$(ls "$T"/all/Paks/*.pak | head -1)

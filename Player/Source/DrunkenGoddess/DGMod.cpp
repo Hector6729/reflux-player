@@ -1,5 +1,7 @@
 // The test menu. Everything here goes through the game's own rules and scenes, so what it starts behaves as it does in play.
 #include "DGMod.h"
+#include "DGCrumb.h"
+#include "DynamicRHI.h"
 #include "DGDirector.h"
 #include "DGFemme.h"
 #include "DGSearch.h"
@@ -258,6 +260,16 @@ void FDGMod::PageLook(TSharedRef<SVerticalBox> B)
 	R = Row(B, TEXT("Show the colours of")); for (int32 I = 0; I < 5; ++I) Put(R, Btn(I ? FString::Printf(TEXT("Level %d"), I) : FString(TEXT("The level I am in")), [this, I] { LookLevel = I; }, [this, I] { return LookLevel == I; }));
 	R = Row(B, TEXT("Low-memory mode (phones with about 4 GB; restart the app after changing it)")); static const TCHAR* Lw[] = { TEXT("By itself"), TEXT("On"), TEXT("Off") };
 	for (int32 I = 0; I < 3; ++I) Put(R, Btn(Lw[I], [this, I] { UDGUI* U = D()->UI(); U->Settings->LowMemory = I; if (I != 1) U->Settings->LowTune = 0; U->SaveSettings(); Note = TEXT("Restart the app to use this."); }, [this, I] { return D()->UI()->Settings->LowMemory == I; }));
+#if PLATFORM_ANDROID
+	R = Row(B, FString(TEXT("How the picture is drawn (now: ")) + (GDynamicRHI ? GDynamicRHI->GetName() : TEXT("?")) + TEXT("; restart the app after changing it)"));
+	Put(R, Btn(TEXT("Vulkan"), [this] { DGChooseOpenGL(false); Note = TEXT("Restart the app to use this."); }, [] { return !DGOpenGLChosen(); }));
+	Put(R, Btn(TEXT("OpenGL (experimental)"), [this] { DGChooseOpenGL(true); Note = TEXT("Restart the app to use this. If OpenGL does not start, the next start goes back to Vulkan by itself."); }, [] { return DGOpenGLChosen(); }));
+	Words(B, TEXT("OpenGL is for phones whose Vulkan driver crashes. Some of the bar's shading may look different or be missing with it."));
+	R = Row(B, TEXT("Frame pacing (Swappy, which hands each picture to the screen; restart the app after changing it)"));
+	Put(R, Btn(TEXT("On"), [this] { DGSetSwappyOff(false); Note = TEXT("Restart the app to use this."); }, [] { return !DGSwappyOff(); }));
+	Put(R, Btn(TEXT("Off (experimental)"), [this] { DGSetSwappyOff(true); Note = TEXT("Restart the app to use this."); }, [] { return DGSwappyOff(); }));
+	Words(B, TEXT("Off is for phones that crash when a match starts. The picture may then stutter or tear a little."));
+#endif
 	R = Row(B, TEXT("Interface")); T(TEXT("Hide it while this menu is closed"), &bHideHud); T(TEXT("Show place, speed and numbers"), &bInfo);
 }
 

@@ -564,7 +564,9 @@ void UDGDirector::Camera(float Dt)
 	const float RoomDim = UI() && UI()->Board() ? UI()->Board()->Dim : 0; S.bOverride_ColorGain = RoomDim > 0; S.ColorGain = FVector4(1, 1, 1, 1 - .4f * RoomDim); // the room while Femme proposes a rule
 	// BP of the focus: Bacchus.Chobi.DofMode 2 blurs only what lies behind the one in focus (sizes worked out as UBCS_ChobiCommand_SetDepthOfField's material does)
 	auto Fx = [this](TObjectPtr<UMaterialInstanceDynamic>& X, const TCHAR* N) { if (!X) { X = FDGAssets::Dyn(FDGAssets::Mat(*FString::Printf(TEXT("/Game/DG/Materials/%s.%s"), N, N)), this); LookNow = -1; } return X.Get(); };
-	const bool bDof = Fstop.V > 0 && DofK.V > .001f, bRadial = Blur.V > 0;
+	// with OpenGL (the experimental choice in the test menu) the depth-of-field material could not be made: no blur there
+	static const bool bGl = GDynamicRHI && FString(GDynamicRHI->GetName()).Contains(TEXT("OpenGL"));
+	const bool bDof = !bGl && Fstop.V > 0 && DofK.V > .001f, bRadial = Blur.V > 0;
 	if (UMaterialInstanceDynamic* X = Fx(DofFx, TEXT("M_DG_Dof")); X && bDof)
 	{
 		FVector2D Vp(1920, 1080); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp); const float Asp = Vp.Y > 0 ? Vp.X / Vp.Y : 16.f / 9;

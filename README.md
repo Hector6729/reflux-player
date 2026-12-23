@@ -172,6 +172,15 @@ app got, and the app's lines in Android's log. Nothing is sent by itself.
 On phones with about 4 GB of memory the app turns on a **low-memory mode** by itself. You can change it in the test menu (**T**) under
 **Picture**; restart the app afterwards.
 
+**Crashes or missing pictures?** The same page has two experimental choices for phones whose graphics driver has trouble:
+**How the picture is drawn → OpenGL** (instead of Vulkan) and **Frame pacing → Off**. Restart the app after changing them.
+From 0.2.7 on, if the app crashes twice in a row right after starting, it switches to OpenGL by itself; if OpenGL fails too,
+it goes back to Vulkan. With OpenGL the background blur is left out.
+
+## Mouse cursors (Mac)
+From 0.2.7 on, the importer also copies the game's own mouse cursors from your copy into the pack, and the Mac app uses them.
+A pack made by an older importer has none: import again to get them.
+
 ## Dev Implementations
 
 The macOS build provides a test / mod menu, which allows you to skip levels, teleport to areas, and acquire items. It also contains a save manager. This is for testing purposes, and can be activated by pressing 'm' key on your keyboard. On Android, tap the **T** button on the right edge of the screen to open or close it.

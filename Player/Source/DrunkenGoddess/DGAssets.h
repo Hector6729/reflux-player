@@ -36,6 +36,8 @@ struct FDGAssets
 	static EPack Check(const FString& Dir);
 	/** Looks for the pack again (after the player imported it while the app was open). */
 	static void Refresh();
+	/** The original game's mouse cursors, when the pack has them (<pack>/Cursors, copied by the importer from the player's game), with the original's hot spots. Else ours stay. */
+	static void Cursors(class UGameViewportClient* V);
 	/** An original asset from the pack (texture, sound, model, or one of our material instances with the pack's textures put in), or null when the path is not one of them. */
 	static UObject* Resolve(const FString& Path);
 	/** Folders of the tables and texts, and of the films: the pack's when there is one, else the app's own. */

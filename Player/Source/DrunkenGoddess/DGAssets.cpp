@@ -1,4 +1,5 @@
 #include "DGAssets.h"
+#include "Engine/GameViewportClient.h"
 #include "Async/Async.h"
 #include "DSP/EnvelopeFollower.h"
 #include "AudioDecompress.h"
@@ -69,6 +70,19 @@ void FDGAssets::Refresh()
 	if (FParse::Value(FCommandLine::Get(), TEXT("DGPack="), X)) GDGPack = FPaths::ConvertRelativePathToFull(X);
 	else GDGPack = Public() && Check(PackHome()) == EPack::Ok ? PackHome() : FString();
 	if (Public()) UE_LOG(LogTemp, Display, TEXT("DG: public app, pack %s"), GDGPack.IsEmpty() ? TEXT("not found") : *GDGPack);
+}
+void FDGAssets::Cursors(UGameViewportClient* V)
+{
+	static bool bDone = false; if (bDone || !V || !On()) return; bDone = true;
+	// Hot spots: the original's DefaultEngine.ini
+	struct FC { EMouseCursor::Type Shape; const TCHAR* Name; FVector2D Hot; } const C[] = { { EMouseCursor::Default, TEXT("Arrow"), { .07, .06 } }, { EMouseCursor::Hand, TEXT("Hand"), { .15, .06 } }, { EMouseCursor::Crosshairs, TEXT("Choice"), { .04, .22 } } };
+	for (const FC& X : C)
+	{
+		const FString F = Pack() / TEXT("Cursors/MouseCursor_") + X.Name; if (!FPaths::FileExists(F + TEXT(".png"))) continue;
+		// the engine looks under the app's Content folder: a path from there
+		FString Rel = FPaths::ConvertRelativePathToFull(F); FPaths::MakePathRelativeTo(Rel, *FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()));
+		const bool bOk = V->SetHardwareCursor(X.Shape, FName(*Rel), X.Hot); UE_LOG(LogTemp, Display, TEXT("DG: original cursor %s: %s"), X.Name, bOk ? TEXT("in use") : TEXT("could not be loaded"));
+	}
 }
 bool FDGAssets::Public() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("DGPublic")) || FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Ours/public.json")); return b; }
 FString FDGAssets::PackHome()

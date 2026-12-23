@@ -34,6 +34,12 @@ static class Pack
             catch (Exception e) { failed++; log($"FAILED data: {e.Message}"); }
             log($"data: {sw.Elapsed.TotalSeconds:F1} s");
         }
+        // the game's mouse cursors (plain pictures in its data), used by the app on the Mac; missing ones are no failure, the app keeps its own
+        if (parts.Count == 0 || parts.Contains("cursors"))
+            foreach (var n in new[] { "Arrow", "Hand", "Choice" })
+                if (p.Files.TryGetValue($"PUKEY_GODDESS_SHOT_TRICK/Content/Slate/Cursors/MouseCursor_{n}.png", out var f))
+                { var d = Path.Combine(outDir, "Cursors"); Directory.CreateDirectory(d); File.WriteAllBytes(Path.Combine(d, $"MouseCursor_{n}.png"), f.Read()); }
+                else log($"no cursor {n} in the game: the app keeps its own");
         // what the app checks before using the pack: the layout, the asset index it was made for, and the picture formats
         if (failed == 0 && parts.Count == 0)
             File.WriteAllText(Path.Combine(outDir, "manifest.json"), new Newtonsoft.Json.Linq.JObject
