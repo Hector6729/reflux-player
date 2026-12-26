@@ -11,3 +11,5 @@ void DGChooseOpenGL(bool bOn);
     for phones whose driver crashes there. A file in the app's files folder, read before the graphics start. */
 bool DGSwappyOff();
 void DGSetSwappyOff(bool bOff);
+/** Android: the same report as after a crash, with this run's notes, saved now as Downloads/RefluxPlayer-report.txt (test menu). */
+void DGReportNow();

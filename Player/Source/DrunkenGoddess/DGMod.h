@@ -25,6 +25,8 @@ struct FDGMod
 	/** Safe mode (in the settings save): nothing is saved, so changes made here stay out of the save; "Save now" still saves. */
 	bool bSafe = false; void Safe(bool b);
 	bool bSober = false, bReveal = false, bHideHud = false, bInfo = false, bLook = true, bCel = true, bFog = true, bDrunk = true; int32 LookLevel = 0;
+	/** Test-menu tuning of the bar's darkness (issue: level 2 darker than on PC): how much the dark pass's noise lets through, how strong the level's smoke is, and a brightness gain over all. */
+	float NoiseAdd = .165f, SmokeK = 1, Bright = 1;
 	/** 1 you win, 2 you lose, 3 a draw, 4 you win with an overkill: the next match is over before it begins. */
 	int32 Result = 0; bool bScript = false;
 	/** "Remove test menu": gone (keys, T button) until the app starts again. */

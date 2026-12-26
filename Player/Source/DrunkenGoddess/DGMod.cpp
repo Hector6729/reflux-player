@@ -1,6 +1,7 @@
 // The test menu. Everything here goes through the game's own rules and scenes, so what it starts behaves as it does in play.
 #include "DGMod.h"
 #include "DGCrumb.h"
+#include "HAL/IConsoleManager.h"
 #include "DynamicRHI.h"
 #include "DGDirector.h"
 #include "DGFemme.h"
@@ -36,9 +37,9 @@ using namespace dgr;
 
 FDGMod& FDGMod::Get() { static FDGMod M; return M; }
 UDGDirector* FDGMod::D() const { return UI.IsValid() ? UI->Director() : nullptr; }
-void FDGMod::Init(UDGUI* U) { UI = U; FParse::Value(FCommandLine::Get(), TEXT("DGModTab="), Tab); /* tests: the tab the menu opens on */ bSafe = U && U->Settings && U->Settings->bModSafe; Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FDGMod::Tick)); }
+void FDGMod::Init(UDGUI* U) { UI = U; FParse::Value(FCommandLine::Get(), TEXT("DGModTab="), Tab); /* tests: the tab the menu opens on */ { FString Off; if (FParse::Value(FCommandLine::Get(), TEXT("DGFxOff="), Off)) { bDrunk = !Off.Contains(TEXT("drunk")); bLook = !Off.Contains(TEXT("look")); bCel = !Off.Contains(TEXT("cel")); bFog = !Off.Contains(TEXT("fog")); } } /* tests: -DGFxOff=drunk+look+cel+fog */ bSafe = U && U->Settings && U->Settings->bModSafe; Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FDGMod::Tick)); }
 void FDGMod::Safe(bool b) { bSafe = b; if (UI.IsValid() && UI->Settings) { UI->Settings->bModSafe = b; UI->SaveSettings(); } }
-void FDGMod::Exit() { FTSTicker::GetCoreTicker().RemoveTicker(Ticker); Panel.Reset(); Info.Reset(); UI.Reset(); const FDGMod Fresh; bFly = bNoclip = bCam = bDirty = bSober = bReveal = bHideHud = bInfo = bScript = false; bLook = bCel = bFog = bDrunk = true; Result = LookLevel = 0; Time = 1; FlySpeed = Fresh.FlySpeed; }
+void FDGMod::Exit() { FTSTicker::GetCoreTicker().RemoveTicker(Ticker); Panel.Reset(); Info.Reset(); UI.Reset(); const FDGMod Fresh; bFly = bNoclip = bCam = bDirty = bSober = bReveal = bHideHud = bInfo = bScript = false; bLook = bCel = bFog = bDrunk = true; Result = LookLevel = 0; Time = 1; FlySpeed = Fresh.FlySpeed; NoiseAdd = Fresh.NoiseAdd; SmokeK = Fresh.SmokeK; Bright = Fresh.Bright; }
 
 // ---------------------------------------------------------------- keys
 FVector FDGMod::Drive(const FRotator& V) const
@@ -257,6 +258,11 @@ void FDGMod::PageLook(TSharedRef<SVerticalBox> B)
 	TSharedRef<SWrapBox> R = Row(B, TEXT("Switch parts of the picture off to compare"));
 	auto T = [&R](const TCHAR* N, bool* P) { Put(R, Btn(N, [P] { *P = !*P; }, [P] { return *P; })); };
 	T(TEXT("Colours of the level"), &bLook); T(TEXT("Shading and outlines of the bar"), &bCel); T(TEXT("Fog"), &bFog); T(TEXT("Dark edge and drunk waves"), &bDrunk);
+	// tuning against a screenshot of the original: the values stay until the app is closed, and are written down here to be built in
+	R = Row(B, TEXT("Dark edge: how much its noise darkens (0.165 is ours so far; 1 darkens nothing)")); for (float X : { .165f, .3f, .45f, .6f, .8f, 1.f }) Put(R, Btn(FString::Printf(TEXT("%g"), X), [this, X] { NoiseAdd = X; }, [this, X] { return FMath::IsNearlyEqual(NoiseAdd, X); }));
+	R = Row(B, TEXT("Smoke of the level (x1 is ours so far)")); for (float X : { 1.f, .66f, .33f, 0.f }) Put(R, Btn(X > 0 ? FString::Printf(TEXT("x%g"), X) : FString(TEXT("Off")), [this, X] { SmokeK = X; }, [this, X] { return FMath::IsNearlyEqual(SmokeK, X); }));
+	R = Row(B, TEXT("Brightness over all (x1 is ours so far)")); for (float X : { 1.f, 1.15f, 1.3f, 1.5f, 1.75f }) Put(R, Btn(FString::Printf(TEXT("x%g"), X), [this, X] { Bright = X; }, [this, X] { return FMath::IsNearlyEqual(Bright, X); }));
+	Words(B, TEXT("The lit buttons are what is used now. These stay until the app is closed."));
 	R = Row(B, TEXT("Show the colours of")); for (int32 I = 0; I < 5; ++I) Put(R, Btn(I ? FString::Printf(TEXT("Level %d"), I) : FString(TEXT("The level I am in")), [this, I] { LookLevel = I; }, [this, I] { return LookLevel == I; }));
 	R = Row(B, TEXT("Low-memory mode (phones with about 4 GB; restart the app after changing it)")); static const TCHAR* Lw[] = { TEXT("By itself"), TEXT("On"), TEXT("Off") };
 	for (int32 I = 0; I < 3; ++I) Put(R, Btn(Lw[I], [this, I] { UDGUI* U = D()->UI(); U->Settings->LowMemory = I; if (I != 1) U->Settings->LowTune = 0; U->SaveSettings(); Note = TEXT("Restart the app to use this."); }, [this, I] { return D()->UI()->Settings->LowMemory == I; }));
@@ -269,6 +275,12 @@ void FDGMod::PageLook(TSharedRef<SVerticalBox> B)
 	Put(R, Btn(TEXT("On"), [this] { DGSetSwappyOff(false); Note = TEXT("Restart the app to use this."); }, [] { return !DGSwappyOff(); }));
 	Put(R, Btn(TEXT("Off (experimental)"), [this] { DGSetSwappyOff(true); Note = TEXT("Restart the app to use this."); }, [] { return DGSwappyOff(); }));
 	Words(B, TEXT("Off is for phones that crash when a match starts. The picture may then stutter or tear a little."));
+	// Femme turning invisible when she talks or a match starts (Galaxy A15 5G, both Vulkan and OpenGL): how her short films start on this phone
+	R = Row(B, TEXT("How Femme's short films start (try another if she disappears when she talks; stays until the app is closed)")); static const TCHAR* Fm[] = { TEXT("At once"), TEXT("Stopped until shown (usual)"), TEXT("Rewound before shown") };
+	for (int32 I = 0; I < 3; ++I) Put(R, Btn(Fm[I], [this, I] { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("DG.PhoneFilm"))) V->Set(I, ECVF_SetByConsole); DGCrumb(FString::Printf(TEXT("film: start mode set to %d in the test menu"), I)); }, [I] { const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("DG.PhoneFilm")); return V && V->GetInt() == I; }));
+	R = Row(B, TEXT("Report"));
+	Put(R, Btn(TEXT("Save a report now"), [this] { DGReportNow(); Note = TEXT("Saved in Downloads as RefluxPlayer-report.txt in a few seconds. Attach it to an issue on GitHub."); }));
+	Words(B, TEXT("For problems without a crash (something missing, slow, wrong colours): your phone, its graphics driver, how fast the game ran, and what the app noted."));
 #endif
 	R = Row(B, TEXT("Interface")); T(TEXT("Hide it while this menu is closed"), &bHideHud); T(TEXT("Show place, speed and numbers"), &bInfo);
 }

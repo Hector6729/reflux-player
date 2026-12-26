@@ -26,7 +26,9 @@ static class Film
         // 1. the game's own films
         var movies = p.Files.Keys.Where(k => k.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) && k.Contains("/Content/")).ToList();
         var root = FamAnimData.CommonFolder(movies); Progress.Begin("films-copy", movies.Count);
-        Parallel.ForEach(movies, m => Try(m, () => { File.WriteAllBytes(Out(m[(root.Length + 1)..^4]), p.Files[m].Read()); Interlocked.Increment(ref copied); }));
+        // a whole film is in memory while it is copied (the openings are 84 MB): two at a time on a phone
+        var few = new ParallelOptions { MaxDegreeOfParallelism = Video.OnPhone ? 2 : -1 };
+        Parallel.ForEach(movies, few, m => Try(m, () => { File.WriteAllBytes(Out(m[(root.Length + 1)..^4]), p.Files[m].Read()); Interlocked.Increment(ref copied); }));
 
         // 2. the flipbook films
         var books = new Dictionary<string, (string Front, string Back)>();
@@ -44,19 +46,22 @@ static class Film
             Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = Video.OnPhone ? 2 : 3 /* a phone has few video encoders */ }, f => Try(Path.GetFileName(f), () =>
             {
                 var (h, level) = Mp4.Size(File.ReadAllBytes(f)); if (h <= 1080 && level <= 42) return;
-                var tmp = f + ".small.mp4"; Video.Shrink(f, tmp, 1080); File.Move(tmp, f, true); Interlocked.Increment(ref shrunk);
+                var tmp = f + ".small.mp4";
+                // a phone whose codecs give up on one film: that film stays as the game has it (it may not play on this phone), the pack is still made
+                try { Video.Shrink(f, tmp, 1080); } catch (Exception e) { File.Delete(tmp); log($"film {Path.GetFileName(f)} kept at full size: {e.Message}"); return; }
+                File.Move(tmp, f, true); Interlocked.Increment(ref shrunk);
             }));
 
         // 3. the loops
         var looping = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] == true).Select(a => (string)a["movie"]!).Distinct().ToList(); Progress.Begin("films-loop", looping.Count);
-        Parallel.ForEach(looping, m => Try(m + "_LOOP", () =>
+        Parallel.ForEach(looping, few, m => Try(m + "_LOOP", () =>
         {
             var f = Out(m); if (!File.Exists(f)) throw new FileNotFoundException("no film", m);
             var src = File.ReadAllBytes(f); File.WriteAllBytes(Out(m + "_LOOP"), Mp4.Loop(src, Mp4.Times(Mp4.Video(src)))); Interlocked.Increment(ref loops);
         }));
         // the game's own films that the app ends early (see filmHold) hold their last picture as the drawn ones do; not the looping ones
         var once = anims.Properties().Select(a => a.Value).Where(a => (bool?)a["loop"] != true).Select(a => (string)a["movie"]!).Where(m => m.Contains((string)hold["nameContains"]!) && !books.ContainsKey(m)).Distinct();
-        Parallel.ForEach(once, m => Try(m, () => { var f = Out(m); File.WriteAllBytes(f, Mp4.Hold(File.ReadAllBytes(f), (int)hold["frames"]!)); }));
+        Parallel.ForEach(once, few, m => Try(m, () => { var f = Out(m); File.WriteAllBytes(f, Mp4.Hold(File.ReadAllBytes(f), (int)hold["frames"]!)); }));
         log($"films: {copied} copied, {drawn} drawn, {shrunk} made smaller for phones, {loops} loops in {sw.Elapsed.TotalSeconds:F1} s");
         return (copied + drawn + loops, failed);
     }

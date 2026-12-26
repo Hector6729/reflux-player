@@ -10,6 +10,10 @@ python3 "$P/Tools/check_clean.py"; python3 "$P/Tools/set_version.py"
 # Every material must compile for Vulkan. For OpenGL (the experimental choice) the depth-of-field blur stops Unreal's shader compiler with an internal error: the app leaves it out there (DGScript.cpp)
 F=$(grep -aoE "Failed to compile Material [^ ]+ for platform [A-Z0-9_]+" "$LOG" | grep -v "M_DG_Dof.M_DG_Dof for platform GLSL_ES3_1_ANDROID" | sort -u || true); [[ -z "$F" ]] || { echo "BROKEN MATERIALS: $F"; exit 1; }
 APK=$(ls "$OUT"/RefluxPlayer-Android-*.apk | head -1); [[ -f "$APK" ]] || { echo "no app made"; exit 1; }
+# the symbols of this build (never public): crash reports from players give addresses only, and the next build replaces them
+# named with the build ID that crash reports show, so a test build never replaces a release's symbols (delete test builds' files by hand)
+SY="$P/Binaries/Android/RefluxPlayer_Symbols_v1/RefluxPlayerarm64/libUnreal.so"; BID=$("$NDKROOT/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf" -n "$SY" | sed -n 's/.*Build ID: \([0-9a-f]\{12\}\).*/\1/p')
+mkdir -p "$P/Build/Symbols"; gzip -c "$SY" > "$P/Build/Symbols/libUnreal-$(cat "$P/Tools/version.txt")-$BID-android.so.gz"
 # look inside the finished app: its data file and the pak in it
 mkdir -p "$T/pak"; (cd "$T" && unzip -q "$APK" 'assets/*' && unzip -q assets/main.obb.png -d obb); cp -Rc "$T/obb/RefluxPlayer/Content" "$T/all"; PAK=$(ls "$T"/all/Paks/*.pak | head -1)
 "$E/Binaries/Mac/UnrealPak" "$PAK" -Extract "$T/pak" > "$T/extract.log" 2>&1; K=$(find "$T/pak" -type d -path "*RefluxPlayer/Content" | head -1); [[ -d "$K" ]] || K="$T/pak/Content"; cp -R "$K/." "$T/all/"; rm -rf "$T/all/Paks"

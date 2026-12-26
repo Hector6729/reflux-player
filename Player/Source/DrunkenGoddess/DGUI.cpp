@@ -13,6 +13,7 @@
 #include "DGMatchUI.h"
 #include "DGDirector.h"
 #include "DGSearch.h"
+#include "DGCrumb.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -427,6 +428,7 @@ void UDGUI::ApplySettings(const TArray<int32>& N, const FString& Lang)
 		// A full screen always has the screen's own size and shape, the chosen resolution is what the bar is drawn at; the writing stays sharp.
 		const TArray<FIntPoint> L = Resolutions(); const FIntPoint R = L[FMath::Clamp(Get(EDGSet::Resolution), 0, L.Num() - 1)]; const FDisplayMetrics M = Screen(); SizedFor = M.PrimaryDisplayHeight; const bool bWindow = Get(EDGSet::WindowMode) == 0 && FPlatformProperties::SupportsWindowedMode();
 		G->SetOverallScalabilityLevel(FMath::Clamp(Get(EDGSet::Quality) + 1, 1, 3));
+		DGCrumb(FString::Printf(TEXT("settings: quality %d, resolution %dx%d, frame rate choice %d, window mode %d"), Get(EDGSet::Quality), R.X, R.Y, Get(EDGSet::FrameRate), Get(EDGSet::WindowMode)));
 		UDGDirector::PhoneShadows(GetWorld(), Get(EDGSet::Quality));
 		const float Pct = bWindow || M.PrimaryDisplayHeight <= 0 || R == L.Last() ? 100.f : FMath::Clamp(100.f * FMath::Max(float(R.X) / M.PrimaryDisplayWidth, float(R.Y) / M.PrimaryDisplayHeight), 25.f, 100.f); G->SetResolutionScaleValueEx(Pct);
 		G->SetVSyncEnabled(Get(EDGSet::FrameRate) == 2); G->SetFrameRateLimit(Get(EDGSet::FrameRate) == 0 ? 30 : Get(EDGSet::FrameRate) == 1 ? 60 : 0);

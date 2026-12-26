@@ -213,7 +213,17 @@ FText FDGImportHere::Status()
 		char Step[64] = {}; int Done = 0, Total = 0, Index = 0, Steps = 0; Progress(Step, sizeof(Step), &Done, &Total, &Index, &Steps);
 		if (GState == EState::Unzipping) return FText::FromString(FString::Printf(TEXT("Unpacking the game from the zip: %d of %d MB. Keep this app open."), FMath::Min(Done, Total), Total));
 		if (!Index) return INVTEXT("Starting...");
-		return FText::FromString(FString::Printf(TEXT("Making the pack, step %d of %d: %s (%d of %d). Keep this app open: it takes a few minutes."), Index, Steps, *StepName(UTF8_TO_TCHAR(Step)), FMath::Min(Done, Total), Total));
+		FString Line = FString::Printf(TEXT("Making the pack, step %d of %d: %s (%d of %d). Keep this app open: it takes a few minutes."), Index, Steps, *StepName(UTF8_TO_TCHAR(Step)), FMath::Min(Done, Total), Total);
+		// players saw the bar stand still: say so after a while, and note it in the log (Android/data/com.refluxplayer.app/files/Logs) for reports
+		static int32 SeenIndex = -1, SeenDone = -1; static double Since = 0; static int32 Told = 0; const double T = FPlatformTime::Seconds();
+		if (Index != SeenIndex || Done != SeenDone) { SeenIndex = Index; SeenDone = Done; Since = T; Told = 0; }
+		const int32 Min = int32((T - Since) / 60);
+		if (Min >= 4)
+		{
+			if (Min > Told) { Told = Min; OnLog(TCHAR_TO_UTF8(*FString::Printf(TEXT("no progress for %d minutes at %s (%d of %d)"), Min, UTF8_TO_TCHAR(Step), Done, Total))); }
+			Line += FString::Printf(TEXT("\nNothing has moved for %d minutes. If it stays like this, close the app and try again, or make the pack on a computer with Reflux Importer (see the README)."), Min);
+		}
+		return FText::FromString(Line);
 	}
 	default: return FText::GetEmpty();
 	}

@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define EXPORT __attribute__((visibility("default")))
@@ -23,6 +24,10 @@
 #define COLOR_YUV420_PLANAR 19
 #define COLOR_YUV420_SEMIPLANAR 21
 #define TIMEOUT_US 10000
+// Some phones' codecs stop answering (no buffer free, no picture out, no end of the film): then a film gives up after this long
+// without any progress, instead of the pack waiting forever (players saw the import stop at the films).
+#define STUCK_SECONDS 30.0
+static double Now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 
 typedef struct Film
 {
@@ -36,11 +41,13 @@ typedef struct Film
 // Takes what the encoder has finished and writes it to the file; until EOS when last.
 static int Drain(Film* f, int last)
 {
+	double since = Now();
 	for (;;)
 	{
 		AMediaCodecBufferInfo info;
 		ssize_t i = AMediaCodec_dequeueOutputBuffer(f->enc, &info, last ? TIMEOUT_US * 10 : 0);
-		if (i == AMEDIACODEC_INFO_TRY_AGAIN_LATER) { if (!last) return 0; continue; }
+		if (i == AMEDIACODEC_INFO_TRY_AGAIN_LATER) { if (!last) return 0; if (Now() - since > STUCK_SECONDS) { LOG("the encoder never finished the film"); return -22; } continue; }
+		since = Now();
 		if (i == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED)
 		{
 			AMediaFormat* of = AMediaCodec_getOutputFormat(f->enc);
@@ -108,6 +115,7 @@ static Film* Begin(const char* path, int w, int h, double fps)
 // One NV12 frame (w*h luma, then w*h/2 interleaved chroma) at time pts.
 static int Push(Film* f, const uint8_t* nv12, int64_t pts)
 {
+	const double since = Now();
 	for (;;)
 	{
 		ssize_t i = AMediaCodec_dequeueInputBuffer(f->enc, TIMEOUT_US);
@@ -125,6 +133,7 @@ static int Push(Film* f, const uint8_t* nv12, int64_t pts)
 		}
 		if (i != AMEDIACODEC_INFO_TRY_AGAIN_LATER) return -10;
 		if (Drain(f, 0) < 0) return -13; // the encoder is full: take its output first
+		if (Now() - since > STUCK_SECONDS) { LOG("the encoder took no picture for %.0f s", STUCK_SECONDS); return -14; }
 	}
 }
 
@@ -132,7 +141,13 @@ static int End(Film* f)
 {
 	int r = 0;
 	ssize_t i;
-	while ((i = AMediaCodec_dequeueInputBuffer(f->enc, TIMEOUT_US)) == AMEDIACODEC_INFO_TRY_AGAIN_LATER) if (Drain(f, 0) < 0) { r = -30; break; }
+	const double since = Now();
+	while ((i = AMediaCodec_dequeueInputBuffer(f->enc, TIMEOUT_US)) == AMEDIACODEC_INFO_TRY_AGAIN_LATER)
+	{
+		if (Drain(f, 0) < 0) { r = -30; break; }
+		if (Now() - since > STUCK_SECONDS) { LOG("the encoder took no end of the film"); r = -33; break; }
+	}
+	if (!r && i < 0) r = -34; // no end marker given: waiting for the film's end would never stop
 	if (!r && i >= 0) AMediaCodec_queueInputBuffer(f->enc, (size_t)i, 0, 0, (uint64_t)(f->lastPts + 1), AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
 	if (!r && Drain(f, 1) < 0) r = -31;
 	AMediaCodec_stop(f->enc); AMediaCodec_delete(f->enc);
@@ -201,8 +216,11 @@ EXPORT int reflux_video_shrink(const char* src, const char* dst, int height)
 	if (!f) { AMediaCodec_stop(dec); AMediaCodec_delete(dec); AMediaExtractor_delete(ex); close(in); return -5; }
 	uint8_t* nv12 = malloc((size_t)dw * dh * 3 / 2);
 	int32_t color = COLOR_YUV420_PLANAR, ostride = sw, oslice = sh; int inputDone = 0, outputDone = 0;
+	double moved = Now(); // the last time the decoder took or gave something
+	if (!nv12) r = -8;
 	while (!outputDone && !r)
 	{
+		if (Now() - moved > STUCK_SECONDS) { LOG("the decoder stopped in %s", src); r = -7; break; }
 		if (!inputDone)
 		{
 			ssize_t i = AMediaCodec_dequeueInputBuffer(dec, TIMEOUT_US);
@@ -210,6 +228,7 @@ EXPORT int reflux_video_shrink(const char* src, const char* dst, int height)
 			{
 				size_t cap; uint8_t* buf = AMediaCodec_getInputBuffer(dec, (size_t)i, &cap);
 				ssize_t n = AMediaExtractor_readSampleData(ex, buf, cap);
+				moved = Now();
 				if (n < 0) { AMediaCodec_queueInputBuffer(dec, (size_t)i, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM); inputDone = 1; }
 				else { AMediaCodec_queueInputBuffer(dec, (size_t)i, 0, (size_t)n, (uint64_t)AMediaExtractor_getSampleTime(ex), 0); AMediaExtractor_advance(ex); }
 			}
@@ -225,6 +244,7 @@ EXPORT int reflux_video_shrink(const char* src, const char* dst, int height)
 			AMediaFormat_delete(of); continue;
 		}
 		if (o < 0) continue;
+		moved = Now();
 		if (info.size > 0)
 		{
 			size_t size; const uint8_t* p = AMediaCodec_getOutputBuffer(dec, (size_t)o, &size) + info.offset;

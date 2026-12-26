@@ -95,6 +95,12 @@ import android.database.Cursor;
 		}});
 	}
 	public String AndroidThunkJava_RefluxPicked() { return refluxPicked; }
+	/** The test menu's "Save a report now": the same report as after a crash, with this run's notes, in Downloads. */
+	public void AndroidThunkJava_RefluxReportNow()
+	{
+		final GameApplication app = (GameApplication)getApplication();
+		new Thread(new Runnable() { public void run() { try { app.refluxReportNow(); } catch (Throwable e) { android.util.Log.w("Reflux", "no report: " + e); } } }).start();
+	}
 	/** Closes the files the importer read and removes the links to them. */
 	public void AndroidThunkJava_RefluxRelease()
 	{
@@ -178,6 +184,26 @@ import android.database.Cursor;
 	{
 		java.io.File now = new java.io.File(getFilesDir(), "reflux_notes.txt"), last = new java.io.File(getFilesDir(), "reflux_notes.last.txt");
 		last.delete(); now.renameTo(last); try { android.system.Os.setenv("REFLUX_NOTES", now.getPath(), true); } catch (Throwable e) { android.util.Log.w("Reflux", "no notes file: " + e); }
+		refluxLogStart();
+	}
+	/** A log of every run that players can open: Android/data/com.refluxplayer.app/files/Logs/RefluxPlayer.log (USB or a file manager), with Android's lines of this app,
+	    our notes ("Reflux") and the graphics driver's. Android's own logcat writes it while the app runs, at most 2 x 4 MB; the 5 runs before are kept as RefluxPlayer-<time>.log.
+	    The app's process group ends with the app, and logcat with it. */
+	private static java.lang.Process refluxLogcat;
+	private void refluxLogStart()
+	{
+		try
+		{
+			java.io.File base = getExternalFilesDir(null); if (base == null) return;
+			java.io.File dir = new java.io.File(base, "Logs"); dir.mkdirs();
+			java.io.File cur = new java.io.File(dir, "RefluxPlayer.log");
+			if (cur.exists()) cur.renameTo(new java.io.File(dir, "RefluxPlayer-" + new java.text.SimpleDateFormat("yyyy.MM.dd-HH.mm.ss", java.util.Locale.US).format(new java.util.Date(cur.lastModified())) + ".log"));
+			new java.io.File(dir, "RefluxPlayer.log.1").delete();
+			java.io.File[] old = dir.listFiles(new java.io.FilenameFilter() { public boolean accept(java.io.File d, String n) { return n.startsWith("RefluxPlayer-") && n.endsWith(".log"); } });
+			if (old != null && old.length > 5) { java.util.Arrays.sort(old); for (int i = 0; i < old.length - 5; ++i) old[i].delete(); }
+			refluxLogcat = Runtime.getRuntime().exec(new String[] { "logcat", "--pid=" + android.os.Process.myPid(), "-v", "threadtime", "-f", cur.getPath(), "-r", "4096", "-n", "1" });
+		}
+		catch (Throwable e) { android.util.Log.w("Reflux", "no log file: " + e); }
 	}
 	private static String refluxReason(int r)
 	{
@@ -246,7 +272,39 @@ import android.database.Cursor;
 		if (threads.isEmpty()) return null;
 		return o.append("\n").append(crashed).append("\n").append(rest).toString();
 	}
-	private void refluxReport() throws Exception
+	/** Before the game starts: crashes inside the Vulkan driver itself (the crashed thread's first step in vulkan.*.so or libvulkan*.so), at any time of a run.
+	    The early-crash rule in DGCrumb.cpp only sees crashes before the first second of pictures; a MediaTek PowerVR driver (BXM-8-256, Honor) crashed
+	    later, after a run in between that went fine. Two such crashes since the last choice in the test menu: OpenGL from the next start ("reflux_opengl"),
+	    unless OpenGL has failed here before ("reflux_opengl_failed") or Vulkan was chosen in the test menu ("reflux_vulkan"). */
+	private void refluxDriverCrashCheck()
+	{
+		if (android.os.Build.VERSION.SDK_INT < 30) return;
+		try
+		{
+			final android.content.SharedPreferences keep = getSharedPreferences("reflux_driver", 0); long last = keep.getLong("last", 0), newest = last; int count = keep.getInt("count", 0);
+			java.io.File dir = getFilesDir(), gl = new java.io.File(dir, "reflux_opengl");
+			android.app.ActivityManager am = (android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+			for (android.app.ApplicationExitInfo e : am.getHistoricalProcessExitReasons(getPackageName(), 0, 8))
+			{
+				if (!getPackageName().equals(e.getProcessName()) || e.getTimestamp() <= last) continue;
+				newest = Math.max(newest, e.getTimestamp());
+				if (e.getReason() != 5) continue;
+				java.io.InputStream in = e.getTraceInputStream(); if (in == null) continue;
+				String d = refluxTombstone(refluxRead(in, 8000000).getBytes("ISO-8859-1")); if (d == null) continue;
+				int at = d.indexOf("Crashed thread: "), f = at < 0 ? -1 : d.indexOf("#00 pc ", at); if (f < 0) continue;
+				String[] w = d.substring(f, Math.max(f, d.indexOf('\n', f))).trim().split("\\s+"); String lib = w.length > 3 ? w[3].toLowerCase(java.util.Locale.ROOT) : "";
+				if (lib.startsWith("vulkan.") || lib.startsWith("libvulkan")) { count++; android.util.Log.w("Reflux", "a crash in the Vulkan driver " + lib + " (" + count + ")"); }
+			}
+			if (count >= 2 && !gl.exists() && !new java.io.File(dir, "reflux_opengl_failed").exists() && !new java.io.File(dir, "reflux_vulkan").exists())
+			{ new java.io.FileOutputStream(gl).close(); new java.io.FileOutputStream(new java.io.File(dir, "reflux_opengl_bydriver")).close(); count = 0; }
+			keep.edit().putLong("last", newest).putInt("count", count).apply();
+		}
+		catch (Throwable x) { android.util.Log.w("Reflux", "no driver crash check: " + x); }
+	}
+	public void refluxReportNow() throws Exception { refluxReport(true); }
+	private void refluxReport() throws Exception { refluxReport(false); }
+	/** now: asked for in the test menu (this run, no crash needed); else after a bad exit, the run before. */
+	private void refluxReport(boolean now) throws Exception
 	{
 		final android.content.SharedPreferences keep = getSharedPreferences("reflux_report", 0); final long last = keep.getLong("last", 0);
 		boolean bad = false; long newest = last; StringBuilder s = new StringBuilder(), trace = new StringBuilder();
@@ -275,35 +333,36 @@ import android.database.Cursor;
 			}
 		}
 		// the app's own lines in Android's log, also those of the start before
-		String notes; try { notes = refluxRead(new java.io.FileInputStream(new java.io.File(getFilesDir(), "reflux_notes.last.txt")), 2000000); if (notes.length() > 60000) notes = notes.substring(0, 8000) + "\n[...]\n" + notes.substring(notes.length() - 50000); } catch (Throwable x) { notes = "none: " + x + "\n"; }
+		String notes; try { notes = refluxRead(new java.io.FileInputStream(new java.io.File(getFilesDir(), now ? "reflux_notes.txt" : "reflux_notes.last.txt")), 2000000); if (notes.length() > 60000) notes = notes.substring(0, 8000) + "\n[...]\n" + notes.substring(notes.length() - 50000); } catch (Throwable x) { notes = "none: " + x + "\n"; }
 		StringBuilder log = new StringBuilder(); String me = " " + android.os.Process.myPid() + " "; java.util.ArrayList<String> lines = new java.util.ArrayList<String>();
 		try
 		{
 			java.lang.Process p = Runtime.getRuntime().exec(new String[] { "logcat", "-d", "-v", "threadtime", "-t", "6000" });
 			java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream())); String l;
-			while ((l = in.readLine()) != null) if (!l.contains(me)) { lines.add(l); if (android.os.Build.VERSION.SDK_INT < 30 && l.contains("Fatal signal")) bad = true; }
+			while ((l = in.readLine()) != null) if (now || !l.contains(me)) { lines.add(l); if (android.os.Build.VERSION.SDK_INT < 30 && l.contains("Fatal signal")) bad = true; }
 			in.close();
 		} catch (Throwable x) { lines.add(x.toString()); }
 		for (int i = Math.max(0, lines.size() - 2500); i < lines.size(); ++i) log.append(lines.get(i)).append("\n");
-		if (newest > last) keep.edit().putLong("last", newest).apply();
-		if (!bad) return;
+		if (!now && newest > last) keep.edit().putLong("last", newest).apply();
+		if (!bad && !now) return;
 
 		android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo(); ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
-		StringBuilder o = new StringBuilder("Reflux Player crash report. It holds no names, accounts or files of yours, only what the app and Android noted about the crash.\n\n");
+		StringBuilder o = new StringBuilder(now ? "Reflux Player report (saved from the test menu). It holds no names, accounts or files of yours, only what the app and Android noted.\n\n"
+			: "Reflux Player crash report. It holds no names, accounts or files of yours, only what the app and Android noted about the crash.\n\n");
 		o.append("App: ").append(refluxVersion()).append("\nPhone: ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append(", chip ").append(android.os.Build.HARDWARE).append(" / ").append(android.os.Build.BOARD)
 			.append("\nAndroid: ").append(android.os.Build.VERSION.RELEASE).append(" (").append(android.os.Build.DISPLAY).append(")\nMemory: ").append(m.totalMem >> 20).append(" MB, free now ").append(m.availMem >> 20).append(" MB, Android calls it short below ").append(m.threshold >> 20).append(" MB\n");
 		for (android.content.pm.FeatureInfo f : getPackageManager().getSystemAvailableFeatures()) if (f.name != null && f.name.startsWith("android.hardware.vulkan"))
 			o.append(f.name).append(": ").append(f.version >= 1 << 22 ? (f.version >> 22) + "." + (f.version >> 12 & 1023) + "." + (f.version & 4095) : "" + f.version).append("\n");
-		o.append("\n== How the last starts ended\n").append(s).append("\n== The app's notes of the run before\n").append(notes).append("\n== Android's log for the app\n").append(log).append("\n== The crash itself\n").append(trace);
+		o.append("\n== How the last starts ended\n").append(s).append(now ? "\n== The app's notes of this run\n" : "\n== The app's notes of the run before\n").append(notes).append("\n== Android's log for the app\n").append(log).append(now ? "" : "\n== The crash itself\n").append(now ? "" : trace.toString());
 
-		android.content.ContentResolver c = getContentResolver(); String old = keep.getString("file", null);
+		android.content.ContentResolver c = getContentResolver(); final String name = now ? "RefluxPlayer-report.txt" : "RefluxPlayer-crash-report.txt"; String old = keep.getString(now ? "nowfile" : "file", null);
 		if (old != null) try { c.delete(android.net.Uri.parse(old), null, null); } catch (Throwable x) { }
-		android.content.ContentValues v = new android.content.ContentValues(); v.put("_display_name", "RefluxPlayer-crash-report.txt"); v.put("mime_type", "text/plain"); v.put("relative_path", "Download/");
+		android.content.ContentValues v = new android.content.ContentValues(); v.put("_display_name", name); v.put("mime_type", "text/plain"); v.put("relative_path", "Download/");
 		android.net.Uri u = c.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v); if (u == null) return;
 		java.io.OutputStream out = c.openOutputStream(u); try { out.write(o.toString().getBytes("UTF-8")); } finally { out.close(); }
-		keep.edit().putString("file", u.toString()).apply();
+		keep.edit().putString(now ? "nowfile" : "file", u.toString()).apply();
 		new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
-			android.widget.Toast.makeText(GameApplication.this, "The last crash was saved: Downloads/RefluxPlayer-crash-report.txt", android.widget.Toast.LENGTH_LONG).show(); } });
+			android.widget.Toast.makeText(GameApplication.this, (now ? "Saved: Downloads/" : "The last crash was saved: Downloads/") + name, android.widget.Toast.LENGTH_LONG).show(); } });
 	}
 	private String refluxVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
     ]]></insert>
@@ -311,6 +370,7 @@ import android.database.Cursor;
   <gameApplicationOnCreateAdditions>
     <insert>
 			refluxNotesStart();
+			refluxDriverCrashCheck();
 			new Thread(new Runnable() { public void run() { try { refluxReport(); } catch (Throwable e) { android.util.Log.w("Reflux", "no crash report: " + e); } } }).start();
     </insert>
   </gameApplicationOnCreateAdditions>

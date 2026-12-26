@@ -1,5 +1,7 @@
 // Looking for souls. Places, texts and conditions are the original level's and scripts' own.
 #include "DGSearch.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
 #include "DGCrumb.h"
 #include "DGAssets.h"
 #include "DGDirector.h"
@@ -60,6 +62,10 @@ void ADGWalker::Tick(float Dt)
 {
 	Super::Tick(Dt); UDGDirector* W = D.Get(); if (!W) return; UDGUI* U = W->UI(); UCharacterMovementComponent* M = GetCharacterMovement(); U->Mouse();
 	const bool bFree = W->Walking(); FDGMod& Mod = FDGMod::Get(); const bool bAir = Mod.bFly || Mod.bNoclip; if (GetActorEnableCollision() == Mod.bNoclip) SetActorEnableCollision(!Mod.bNoclip); const EMovementMode Want = bFree && !bAir ? MOVE_Walking : MOVE_None; if ((M->MovementMode == MOVE_None) != (Want == MOVE_None)) M->SetMovementMode(Want);
+	// Tests: -DGSky=1 adds a sky light like the original's (SkyLight_0 of LV_Sandbox_MainGame_Light_Search)
+	{ static bool bSky = false; float Sk = 0; if (!bSky && FParse::Value(FCommandLine::Get(), TEXT("DGSky="), Sk)) { bSky = true; if (ASkyLight* A = GetWorld()->SpawnActor<ASkyLight>()) { USkyLightComponent* C = A->GetLightComponent(); C->SetMobility(EComponentMobility::Movable); C->SetIntensity(Sk); C->RecaptureSky(); } } }
+	// Tests: -DGPut=X,Y,Z,Yaw,Pitch holds the player there while walking (to match a screenshot's view)
+	{ static bool bPut = false; FString Pt; if (bFree && FParse::Value(FCommandLine::Get(), TEXT("DGPut="), Pt)) { bPut = true; TArray<FString> A; Pt.ParseIntoArray(A, TEXT(",")); if (A.Num() >= 5) Put(FVector(FCString::Atof(*A[0]), FCString::Atof(*A[1]), FCString::Atof(*A[2])), true, FRotator(FCString::Atof(*A[4]), FCString::Atof(*A[3]), 0), true); } }
 	if (!bFree) { return; }
 	// Exactly the original: mouse counts x .07 (AxisConfig) x step (BCS_DeveloperSettings_UserSettings) x 1.5 (Data_PlayerSearch) x 2.5 (PlayerController scale).
 	// Straight from the window, not through PlayerInput: that gets nothing while the viewport does not hold the mouse.

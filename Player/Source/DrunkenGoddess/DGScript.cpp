@@ -509,6 +509,15 @@ void UDGDirector::PhoneShadows(UWorld* World, int32 Q)
 	}
 	On.Sort([](const USpotLightComponent& A, const USpotLightComponent& B) { return A.Intensity > B.Intensity; });
 	for (int32 I = 0; I < On.Num(); ++I) if (On[I]->CastShadows != (I < Keep)) On[I]->SetCastShadows(I < Keep);
+	// Low: the level's furniture casts no shadows; characters, cards and Femme still do. On a Mali-G57 the bar went from 13 to 19 pictures a second
+	// (drawing its 260 meshes into the shadow maps cost about 20 ms; smaller maps changed nothing), and the dark, flat-shaded room looks the same (2026-12-23).
+	static TMap<TWeakObjectPtr<UStaticMeshComponent>, bool> Casts; const bool bProps = Q > 0;
+	for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
+	{
+		UStaticMeshComponent* C = *It; if (!IsValid(C) || C->GetWorld() != World || !Cast<AStaticMeshActor>(C->GetOwner())) continue;
+		const bool* W = Casts.Find(C); const bool bWas = W ? *W : (Casts.Add(C, C->CastShadow), C->CastShadow); const bool bWant = bWas && bProps;
+		if (C->CastShadow != bWant) C->SetCastShadow(bWant);
+	}
 #endif
 }
 
@@ -559,9 +568,11 @@ void UDGDirector::Camera(float Dt)
 	}
 	FRotator Q = R + Rot; const FDGMod& Mod = FDGMod::Get(); if (Mod.bCam) { P = Mod.CamAt; Q = Mod.CamRot; F = 80; }
 	if (bScene) { P = SceneAt; Q = SceneRot; F = SceneFov; }
+	{ static const TArray<FString> Ca = [] { FString V; TArray<FString> A; if (FParse::Value(FCommandLine::Get(), TEXT("DGCamAt="), V)) V.ParseIntoArray(A, TEXT(",")); return A; }(); // tests: -DGCamAt=X,Y,Z,Yaw,Pitch pins the camera
+	  if (Ca.Num() >= 5) { P = FVector(FCString::Atof(*Ca[0]), FCString::Atof(*Ca[1]), FCString::Atof(*Ca[2])); Q = FRotator(FCString::Atof(*Ca[4]), FCString::Atof(*Ca[3]), 0); } }
 	Cam->SetActorLocationAndRotation(P, Q); UCameraComponent* C = Cam->GetCameraComponent(); C->SetFieldOfView(F);
 	FPostProcessSettings& S = C->PostProcessSettings; S.bOverride_VignetteIntensity = Vig.V > 0; S.VignetteIntensity = Vig.V;
-	const float RoomDim = UI() && UI()->Board() ? UI()->Board()->Dim : 0; S.bOverride_ColorGain = RoomDim > 0; S.ColorGain = FVector4(1, 1, 1, 1 - .4f * RoomDim); // the room while Femme proposes a rule
+	const float RoomDim = UI() && UI()->Board() ? UI()->Board()->Dim : 0; S.bOverride_ColorGain = RoomDim > 0 || Mod.Bright != 1; S.ColorGain = FVector4(1, 1, 1, (1 - .4f * RoomDim) * Mod.Bright); // the room while Femme proposes a rule
 	// BP of the focus: Bacchus.Chobi.DofMode 2 blurs only what lies behind the one in focus (sizes worked out as UBCS_ChobiCommand_SetDepthOfField's material does)
 	auto Fx = [this](TObjectPtr<UMaterialInstanceDynamic>& X, const TCHAR* N) { if (!X) { X = FDGAssets::Dyn(FDGAssets::Mat(*FString::Printf(TEXT("/Game/DG/Materials/%s.%s"), N, N)), this); LookNow = -1; } return X.Get(); };
 	// with OpenGL (the experimental choice in the test menu) the depth-of-field material could not be made: no blur there
@@ -597,7 +608,7 @@ void UDGDirector::Camera(float Dt)
 		const bool bDim = !bS && !bOpening, bLost = bS && !G.search_win; DrunkVig = FMath::FInterpTo(DrunkVig, bDim || bLost ? 1.f : 0.f, Dt, 6); DrunkWave = FMath::FInterpTo(DrunkWave, bDrunk ? 1.f : 0.f, Dt, 4);
 		const float Add = bLost ? .5f : FMath::Clamp(FMath::Max(DarkAdd.V, Lv == 3 && Mode == EMode::Match ? .55f * LookFade : 0.f) /* DA_LevelLook_L3: ScreenDarkAdd */, 0.f, 1.f);
 		auto Dk = [this](const TCHAR* N, float V) { DrunkFx->SetScalarParameterValue(N, V); };
-		Dk(TEXT("DarkEnable"), DrunkVig); Dk(TEXT("DarkAdd"), Add); Dk(TEXT("NoiseAdd"), bLost ? 0.f : .165f); Dk(TEXT("MaskOpacity"), .5f * DrunkWave); Dk(TEXT("WaveIntensity"), Mix(Wa) * DrunkWave); Dk(TEXT("BrightScale"), FMath::Lerp(1.f, Mix(Br), DrunkWave)); Dk(TEXT("FullScreenAmount"), Mix(Fu) * DrunkWave);
+		Dk(TEXT("DarkEnable"), DrunkVig); Dk(TEXT("DarkAdd"), Add); Dk(TEXT("NoiseAdd"), bLost ? 0.f : Mod.NoiseAdd); Dk(TEXT("MaskOpacity"), .5f * DrunkWave); Dk(TEXT("WaveIntensity"), Mix(Wa) * DrunkWave); Dk(TEXT("BrightScale"), FMath::Lerp(1.f, Mix(Br), DrunkWave)); Dk(TEXT("FullScreenAmount"), Mix(Fu) * DrunkWave);
 		if (!Mod.bDrunk) { Dk(TEXT("DarkEnable"), 0); Dk(TEXT("WaveIntensity"), 0); Dk(TEXT("MaskOpacity"), 0); Dk(TEXT("NoiseAdd"), 0); Dk(TEXT("BrightScale"), 1); Dk(TEXT("FullScreenAmount"), 0); }
 		// another speed must not make the wave jump, so a new level's speed only counts once it is reached
 		Dk(TEXT("SpeedX"), -Sp[FMath::RoundToInt(L)]); Dk(TEXT("SpeedY"), -Sp[FMath::RoundToInt(L)]);
@@ -620,7 +631,12 @@ void UDGDirector::Camera(float Dt)
 	if (LookFx)
 	{
 		float V = 0; if (LookFx->Parent && LookFx->Parent->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Strength")), V)) LookFx->SetScalarParameterValue(TEXT("Strength"), Mod.bLook ? V * LookFade : 0.f);
+		// tests: -DGLookSet=LutMix=0+Strength=.5 overrides the level look's numbers
+		{ static const TArray<FString> Ov = [] { FString V; TArray<FString> A; if (FParse::Value(FCommandLine::Get(), TEXT("DGLookSet="), V)) V.ParseIntoArray(A, TEXT("+")); return A; }();
+		  for (const FString& O : Ov) { FString K, X; if (O.Split(TEXT("="), &K, &X)) { TArray<FString> Vv; X.ParseIntoArray(Vv, TEXT(",")); if (Vv.Num() == 4) LookFx->SetVectorParameterValue(*K, FLinearColor(FCString::Atof(*Vv[0]), FCString::Atof(*Vv[1]), FCString::Atof(*Vv[2]), FCString::Atof(*Vv[3]))); else LookFx->SetScalarParameterValue(*K, FCString::Atof(*X)); } } }
 		// level 4's mosaic is off while the two drink, when one of them goes down, in the status view and when the camera has moved half a metre (DA_LevelLook_L4)
+		// the level's smoke (level 2's red swirls): its strength is Smoke's first value
+		FLinearColor Sm; if (LookFx->Parent && LookFx->Parent->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Smoke")), Sm)) { Sm.R *= Mod.SmokeK; LookFx->SetVectorParameterValue(TEXT("Smoke"), Sm); }
 		V = 0; if (LookFx->Parent && LookFx->Parent->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("MosaicOn")), V)) LookFx->SetScalarParameterValue(TEXT("MosaicOn"), bCheer || bStatusView || Off.Size() > 50 ? 0.f : V);
 	}
 	// SrsTintScale: level 3 takes the bar's objects down to a tenth of their colour, so that only the lamp's pool and the candles bring them out (1 + (scale - 1) * fade)

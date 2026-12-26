@@ -209,8 +209,15 @@ namespace
 	int UPlayer(lua_State* L) { UWorld* W = World(); PushObj(L, W ? W->GetFirstPlayerController() : nullptr); return 1; }
 	int UGame(lua_State* L) { PushObj(L, FDGLua::Get().UI.Get()); return 1; }
 	int UDirector(lua_State* L) { UDGUI* U = FDGLua::Get().UI.Get(); PushObj(L, U ? U->Director() : nullptr); return 1; }
+	/** ue.scripts() -> the .lua files in the Scripts folder; ue.read(name) -> one of them as text (only there: no paths) */
+	int UScripts(lua_State* L) { const TArray<FString> N = FDGLua::Get().Files(); lua_createtable(L, N.Num(), 0); int K = 1; for (const FString& S : N) { PushStr(L, S); lua_rawseti(L, -2, K++); } return 1; }
+	int URead(lua_State* L)
+	{
+		const FString N = Arg(L, 1); if (N.Contains(TEXT("/")) || N.Contains(TEXT("\\")) || N.Contains(TEXT("..")) || !(N.EndsWith(TEXT(".lua")) || N.EndsWith(TEXT(".txt")))) return luaL_error(L, "only a .lua or .txt file of the Scripts folder, by its name");
+		FString C; if (!FFileHelper::LoadFileToString(C, *(FDGLua::Get().Folder() / N))) { lua_pushnil(L); return 1; } PushStr(L, C); return 1;
+	}
 	int UIsObj(lua_State* L) { lua_pushboolean(L, luaL_testudata(L, 1, ObjMeta) != nullptr); return 1; }
-	const luaL_Reg UeLib[] = { {"find", UFind}, {"load", ULoad}, {"class", UClassOf}, {"objects", UObjects}, {"exec", UExec}, {"assets", UAssets}, {"folders", UFolders}, {"world", UWorldF}, {"player", UPlayer}, {"game", UGame}, {"director", UDirector}, {"isobject", UIsObj}, {nullptr, nullptr} };
+	const luaL_Reg UeLib[] = { {"find", UFind}, {"load", ULoad}, {"class", UClassOf}, {"objects", UObjects}, {"exec", UExec}, {"assets", UAssets}, {"folders", UFolders}, {"world", UWorldF}, {"player", UPlayer}, {"game", UGame}, {"director", UDirector}, {"isobject", UIsObj}, {"scripts", UScripts}, {"read", URead}, {nullptr, nullptr} };
 
 	int LPrint(lua_State* L) { FString S; for (int I = 1; I <= lua_gettop(L); ++I) { if (I > 1) S += TEXT("   "); S += Str(L, I); } FDGLua::Get().Print(S); return 0; }
 	void Hook(lua_State* L, lua_Debug*) { if (FPlatformTime::Seconds() > FDGLua::Get().Deadline) luaL_error(L, "stopped: it took longer than %d seconds", (int)FDGLua::Get().Limit); }
@@ -275,7 +282,8 @@ TArray<FString> FDGLua::Files() const
 			TEXT("ue.objects(class, max)     live objects of a class, e.g. ue.objects(\"StaticMeshActor\", 20)\n")
 			TEXT("ue.class(name)             a class; ue.world(), ue.player(), ue.game(), ue.director()\n")
 			TEXT("ue.assets(folder, sub)     assets in a folder, ue.folders(folder) its sub-folders\n")
-			TEXT("ue.exec(command)           a console command; returns ok, output\n\n")
+			TEXT("ue.exec(command)           a console command; returns ok, output\n")
+			TEXT("ue.scripts(), ue.read(name) the .lua files here, and one of them as text\n\n")
 			TEXT("o.Property, o.Property = v read and write a property (numbers, text, tables for structs and arrays)\n")
 			TEXT("o:Function(...)            call a function; o:call(\"Name\", ...) does the same\n")
 			TEXT("o:name() o:path() o:class() o:outer() o:children() o:props() o:functions() o:isa(class) o:valid()\n\n")

@@ -7,6 +7,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "DGData.h"
 #include "Engine/Texture2D.h"
+#include "DGCrumb.h"
 #include "MediaPlayer.h"
 #include "HAL/IConsoleManager.h"
 #include "MediaTexture.h"
@@ -80,7 +81,7 @@ void ADGFemme::Open(const FString& Rel0, bool bLoop)
 	const FString File = FPaths::ConvertRelativePathToFull(FDGAssets::MoviesDir() / TEXT("Fam") / Rel + TEXT(".mp4"));
 	Players[Back]->Close(); NewTexture(Back); Ready = 0; LetGo = 0; StartIn = 0; bBackEnded = false; Asked = FPlatformTime::Seconds();
 	Wait = bLoop ? 0 : CVarFilm.GetValueOnGameThread(); if (Wait == 1 && NoStill >= 2) Wait = 0; Players[Back]->PlayOnOpen = Wait != 1;
-	if (!Players[Back]->OpenFile(File)) { UE_LOG(LogTemp, Error, TEXT("DG: cannot open movie %s"), *File); return; }
+	if (!Players[Back]->OpenFile(File)) { UE_LOG(LogTemp, Error, TEXT("DG: cannot open movie %s"), *File); static int32 N = 0; if (N++ < 5) DGCrumb(TEXT("film: cannot open ") + Rel); return; }
 	Players[Back]->SetLooping(bLoop); Current = FName(*FPaths::GetBaseFilename(Rel0)); NextMove = bStandby ? StandMove : FDGFemMove();
 	bLooping = bLoop; bPending = true; bEnded = false;
 }
@@ -154,10 +155,18 @@ void ADGFemme::Tick(float Dt)
 	{
 		Front = Back; bPending = false; const bool bGoOn = Move.Sec > 0 && NextMove.Sec == Move.Sec; Move = NextMove; if (!bGoOn) MoveT = 0; Pose();
 		Mat->SetTextureParameterValue(TEXT("Movie"), Textures[Front]); Shown = Current;
+		{ static int32 N = 0; if (N++ < 3) DGCrumb(FString::Printf(TEXT("film: %s shown after %.2f s, %dx%d"), *Current.ToString(), Since, Textures[Front]->GetWidth(), Textures[Front]->GetHeight())); }
 		if (HoldNext > 0) { HoldT = HoldNext; HoldNext = 0; Players[Front]->Pause(); }
 		else if (Wait) { bBackEnded = false; StartIn = 2; } // closing the old film below holds a phone up for a tenth of a second: start after that, with the first picture on screen
 		Textures[1 - Front]->SetMediaPlayer(nullptr); Players[1 - Front]->Close();
 		if (bBackEnded) { bEnded = true; OnMovieEnded.Broadcast(Current); }
 	}
-	else if (FPlatformTime::Seconds() - Asked > 4) { UE_LOG(LogTemp, Warning, TEXT("DG: movie %s shows no picture"), *Current.ToString()); bPending = false; bEnded = true; }
+	else if (FPlatformTime::Seconds() - Asked > 4)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("DG: movie %s shows no picture"), *Current.ToString()); bPending = false; bEnded = true;
+		// for reports (issue #9: Femme missing in matches on a Mali-G610): which film, and what the player and its texture had
+		static int32 N = 0; if (N++ < 8) DGCrumb(FString::Printf(TEXT("film: %s shows no picture after 4 s (player %s, time %.2f s of %.2f, texture %dx%d)"), *Current.ToString(),
+			Players[Back]->IsPlaying() ? TEXT("playing") : Players[Back]->IsPaused() ? TEXT("paused") : Players[Back]->IsPreparing() ? TEXT("preparing") : Players[Back]->IsReady() ? TEXT("ready") : TEXT("closed"),
+			Players[Back]->GetTime().GetTotalSeconds(), Players[Back]->GetDuration().GetTotalSeconds(), Textures[Back]->GetWidth(), Textures[Back]->GetHeight()));
+	}
 }
