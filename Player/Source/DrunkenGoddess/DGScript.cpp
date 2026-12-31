@@ -106,7 +106,7 @@ void UDGDirector::Stop()
 	for (auto& S : Overlays) if (S) { S->StopMovies(); S->RemoveFromParent(); } Overlays.Reset(); Soft.Reset(); Glows.Reset(); SoulSkip = Comic = Film = Hands = Ending = Skill = Shared = Toast = nullptr; bCheer = bStatusView = false; Extra.Reset(); Hud0 = nullptr; Pick = nullptr;
 	for (auto& KV : Sounds) if (IsValid(KV.Value)) KV.Value->Stop(); Sounds.Reset(); for (auto& V : Voices) if (IsValid(V)) V->Stop(); Voices.Reset(); if (IsValid(Voice)) Voice->Stop(); Voice = nullptr; VoiceEnd = 0;
 	Fade.To(0, 0); White.To(0, 0); Dark.To(0, 0); DarkAdd.Set(0); Film0.To(0, 0); Shades(); Off = Off0 = Off1 = FVector::ZeroVector; Rot = Rot0 = Rot1 = FRotator::ZeroRotator; OL = 0; Vig.Set(0); Drunk.Set(0); bDrunk = false; Blur.Set(0); BlurOut = 0; Fstop.Set(0); Fov.Set(0); ShakeT = 0; bVoiceFx = false;
-	GlassesClear(); TrayHide(); PropsClear(); SearchClear();
+	GlassesClear(); TrayHide(); PropsClear(); SearchClear(); for (auto& M : GlowMat) M = nullptr;
 	if (GetWorld() && GetWorld()->HasBegunPlay()) { if (IsValid(Cam)) Cam->Destroy(); } Cam = nullptr; if (!IsValid(Fem)) Fem = nullptr;
 }
 bool UDGDirector::Remark(const FString& K)

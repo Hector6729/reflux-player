@@ -234,16 +234,21 @@ void UDGDirector::Outlines()
 		}
 	}
 	CanvasWorld = GetWorld();
-	UMaterialInterface* Hint = Cast<UMaterialInterface>(FDGData::Asset(TEXT("/Game/DG/Materials/MI_SoulHint"))); UMaterialInterface* LookM = Cast<UMaterialInterface>(FDGData::Asset(TEXT("/Game/DG/Materials/MI_SoulFocus")));
-	// the tips and the restroom door shine grey, with no soul behind them (bShowHintOutlineWithoutAura)
-	UMaterialInterface* HintG = Cast<UMaterialInterface>(FDGData::Asset(TEXT("/Game/DG/Materials/MI_SoulHintGray"))); UMaterialInterface* LookG = Cast<UMaterialInterface>(FDGData::Asset(TEXT("/Game/DG/Materials/MI_SoulFocusGray")));
 	const bool bOn = Mode == EMode::Search && IsValid(Walker) && !IsValid(Soul);
+	if (bOn && !IsValid(GlowMat[0]))
+	{
+		static const TCHAR* const M[] = { TEXT("MI_SoulHint"), TEXT("MI_SoulFocus"), TEXT("MI_SoulHintGray"), TEXT("MI_SoulFocusGray"), TEXT("MI_SoulHintMirror"), TEXT("MI_SoulFocusMirror") };
+		for (int32 I = 0; I < 6; ++I) GlowMat[I] = Cast<UMaterialInterface>(FDGData::Asset(FString(TEXT("/Game/DG/Materials/")) + M[I]));
+	}
+	UMaterialInterface *Hint = GlowMat[0], *LookM = GlowMat[1];
+	// the tips and the restroom door shine grey, with no soul behind them (bShowHintOutlineWithoutAura)
+	UMaterialInterface *HintG = GlowMat[2], *LookG = GlowMat[3];
 	for (int32 K = 0; K < Glow.Num(); ++K) if (UStaticMeshComponent* C = Glow[K].Get())
 	{
 		UMaterialInterface* M = nullptr;
 		if (bOn) for (int32 I = 0; I < Points.Num(); ++I) if (Points[I].Rabbit < 0 && (O[K].Spot >= 0 ? Points[I].Spot == O[K].Spot : Points[I].Script == O[K].Script) && Points[I].On()) { const bool bGray = O[K].Script && (FCString::Strcmp(O[K].Script, TEXT("CS_Search_Tips")) == 0 || FCString::Strcmp(O[K].Script, TEXT("CS_Search_DoorToBar")) == 0); if (I == Walker->At) M = bGray ? LookG : LookM; else if (!M && (O[K].Spot >= 0 || bGray)) M = bGray ? HintG : Hint; }
 		// the mirror's own outline is far brighter (MI_OverlayOutline_*_Mirror: Intensity 50)
-		if (O[K].Spot == 2 && M) if (UMaterialInterface* Mi = Cast<UMaterialInterface>(FDGData::Asset(M == LookM ? TEXT("/Game/DG/Materials/MI_SoulFocusMirror") : TEXT("/Game/DG/Materials/MI_SoulHintMirror")))) M = Mi;
+		if (O[K].Spot == 2 && M) if (UMaterialInterface* Mi = GlowMat[M == LookM ? 5 : 4]) M = Mi;
 		if (C->GetOverlayMaterial() != M) C->SetOverlayMaterial(M);
 		// the blue flame (NS_AnimeAura_Noise_Hard_Blue) only at the suit of armour; everything else has just its outline
 		if (O[K].Spot != SP_ARMOR) continue; TObjectPtr<ADGAura>* Au = Auras.Find(O[K].Spot); const bool bAura = M != nullptr;
