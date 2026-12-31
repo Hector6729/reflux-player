@@ -201,5 +201,5 @@ your own use. Do not redistribute it: don't upload it, share it, or include it i
 and pull requests that contain game assets or packs will be removed.
 
 ## Licence
-The code in this repository is under the Apache License 2.0 (see [LICENSE](LICENSE)). It covers this project's own code only,
+The code in this repository is under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). It covers this project's own code only,
 not the game, its assets, or any pack made from them. Third-party software and its licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
