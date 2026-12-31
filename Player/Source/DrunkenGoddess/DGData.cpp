@@ -130,15 +130,16 @@ TSharedPtr<const FCompositeFont> FDGData::Font(const FString& Path)
 // ---------------------------------------------------------------- assets
 UObject* FDGData::Asset(const FString& In, bool bQuiet)
 {
-	FString P = In; int32 Dot; if (P.FindLastChar('.', Dot)) P.LeftInline(Dot);
-	static TMap<FString, FString> Known;
-	FString Safe; for (TCHAR C : P) Safe.AppendChar(FChar::IsAlnum(C) || C == '_' || C == '/' ? C : '_');
-	auto Try = [](const FString& S) -> UObject* { if (FDGAssets::On()) if (UObject* O = FDGAssets::Resolve(S)) return O; UObject* O = LoadObject<UObject>(nullptr, *(S + TEXT(".") + FPaths::GetCleanFilename(S)), nullptr, LOAD_NoWarn | LOAD_Quiet); if (UMaterialInterface* M = Cast<UMaterialInterface>(O)) return FDGAssets::Fix(M); return O; }; // a material may show original pictures through its parent
-	if (FString* K = Known.Find(Safe)) return K->IsEmpty() ? nullptr : Try(*K);
+	FStringView P(In); int32 Dot; if (P.FindLastChar('.', Dot)) P.LeftInline(Dot);
+	struct FKnown { FString Path; TWeakObjectPtr<UObject> Obj; bool bPack = false; };
+	static TMap<FString, FKnown> Known; static bool bWasPack = false; if (bWasPack != FDGAssets::On()) { bWasPack = FDGAssets::On(); Known.Reset(); }
+	FString Safe; Safe.Reserve(P.Len()); for (TCHAR C : P) Safe.AppendChar(FChar::IsAlnum(C) || C == '_' || C == '/' ? C : '_');
+	auto Own = [](const FString& S) -> UObject* { UObject* O = LoadObject<UObject>(nullptr, *(S + TEXT(".") + FPaths::GetCleanFilename(S)), nullptr, LOAD_NoWarn | LOAD_Quiet); if (UMaterialInterface* M = Cast<UMaterialInterface>(O)) return FDGAssets::Fix(M); return O; }; // a material may show original pictures through its parent
+	auto Try = [&Own](const FString& S, bool& bPack) -> UObject* { if (FDGAssets::On()) if (UObject* O = FDGAssets::Resolve(S)) { bPack = true; return O; } bPack = false; return Own(S); };
+	if (FKnown* K = Known.Find(Safe)) { if (K->Path.IsEmpty()) return nullptr; if (K->bPack) return FDGAssets::Resolve(K->Path); if (UObject* O = K->Obj.Get()) return O; UObject* O = Own(K->Path); K->Obj = O; return O; }
 	FString NoSprite = Safe; NoSprite.RemoveFromEnd(TEXT("_Sprite"));
-	for (const FString& S : { Safe, NoSprite, Safe + TEXT("_0"), Safe + TEXT("_20260416") })
-		if (UObject* O = Try(S)) { Known.Add(Safe, S); return O; }
-	Known.Add(Safe, FString());
+	for (const FString& S : { Safe, NoSprite, Safe + TEXT("_0"), Safe + TEXT("_20260416") }) { bool bPack = false; if (UObject* O = Try(S, bPack)) { Known.Add(Safe, { S, bPack ? nullptr : O, bPack }); return O; } }
+	Known.Add(Safe, {});
 	if (!bQuiet) UE_LOG(LogTemp, Warning, TEXT("DG: no asset %s"), *In);
 	return nullptr;
 }
