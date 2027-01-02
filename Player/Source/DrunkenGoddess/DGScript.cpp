@@ -681,21 +681,21 @@ static FJObj FamData() { static FJObj J = FDGData::LoadJson(TEXT("FamAnim.json")
 FString UDGDirector::ChooseFam(const FString& What)
 {
 	static const TCHAR* Pre = TEXT("Bacchus.Anim.Fam.MainGame."); if (!What.StartsWith(Pre)) return What;
-	FString M = What.Mid(FCString::Strlen(Pre)); const TArray<FJVal>* L;
-	const FJObj* C; if (!FamData()->TryGetObjectField(TEXT("choose"), C) || !(*C)->TryGetArrayField(M, L)) return FString();
+	FString M = What.Mid(FCString::Strlen(Pre)); const TArray<FJVal>* L = nullptr;
+	const FJObj* C = nullptr; if (!FamData()->TryGetObjectField(TEXT("choose"), C) || !(*C)->TryGetArrayField(M, L)) return FString();
 	const int32 Lv = G.level; TArray<const FJObj*> Ok;
 	for (const FJVal& V : *L)
 	{
-		const FJObj* O; V->TryGetObject(O); const int32 OL_ = (int32)Fld(*O, TEXT("level"), 0); if (OL_ && OL_ != Lv) continue; const int32 Ten = (int32)Fld(*O, TEXT("ten"), -1); if (Ten >= 0 && Ten != (G.ch_l4 ? 1 : 0)) continue;
-		const TArray<FJVal>* R; if ((*O)->TryGetArrayField(TEXT("alc"), R) && R->Num() == 2) { double X; if ((*R)[0]->TryGetNumber(X) && G.f_alc < X) continue; if ((*R)[1]->TryGetNumber(X) && G.f_alc > X) continue; }
+		const FJObj* O = nullptr; V->TryGetObject(O); const int32 OL_ = (int32)Fld(*O, TEXT("level"), 0); if (OL_ && OL_ != Lv) continue; const int32 Ten = (int32)Fld(*O, TEXT("ten"), -1); if (Ten >= 0 && Ten != (G.ch_l4 ? 1 : 0)) continue;
+		const TArray<FJVal>* R = nullptr; if ((*O)->TryGetArrayField(TEXT("alc"), R) && R->Num() == 2) { double X; if ((*R)[0]->TryGetNumber(X) && G.f_alc < X) continue; if ((*R)[1]->TryGetNumber(X) && G.f_alc > X) continue; }
 		Ok.Add(O);
 	}
-	if (!Ok.Num()) for (const FJVal& V : *L) { const FJObj* O; V->TryGetObject(O); Ok.Add(O); }
+	if (!Ok.Num()) for (const FJVal& V : *L) { const FJObj* O = nullptr; V->TryGetObject(O); Ok.Add(O); }
 	if (!Ok.Num()) return FString(); const FJObj* O = Ok[rnd(Ok.Num())]; if (M == TEXT("Idle")) G.f_phase = (uint8)Fld(*O, TEXT("phase"), 0); FString S; (*O)->TryGetStringField(TEXT("anim"), S); return S;
 }
 FDGCo UDGDirector::PlayFam(FString What, bool bWait, float Max, bool bVo, float Hold)
 {
-	const int32 Turn = ++FamTurn; const FString A = ChooseFam(What); const FJObj *L, *O; FString Mv, Sc; bool bLoop = false;
+	const int32 Turn = ++FamTurn; const FString A = ChooseFam(What); const FJObj *L = nullptr, *O = nullptr; FString Mv, Sc; bool bLoop = false;
 	if (!FamData()->TryGetObjectField(TEXT("anims"), L) || !(*L)->TryGetObjectField(A, O)) { UE_LOG(LogTemp, Warning, TEXT("DG: no Femme animation %s (%s)"), *What, *A); co_return; }
 	(*O)->TryGetStringField(TEXT("movie"), Mv); (*O)->TryGetBoolField(TEXT("loop"), bLoop); (*O)->TryGetStringField(TEXT("script"), Sc); Mv.RemoveFromStart(TEXT("Fam/"));
 	ADGFemme* F = Femme(); F->SetActorHiddenInGame(Mode == EMode::Search && What.EndsWith(TEXT("MainGame.Idle"))); if (bLoop) F->StandbyMovies = { Mv }; F->Play(*Mv, bLoop, Hold);
