@@ -243,7 +243,7 @@ void end_turn(void)
 /* ------------------------------------------------------------------ setup */
 void game_new(int difficulty)
 {
-	G = (game_t){0};
+	G = game_t{};
 	G.difficulty = difficulty;
 	G.level = 1; G.round = 1; G.coins = 100; G.p_level = 1;
 	G.lives = lv_lp[1]; G.hand_limit = lv_hand[1];
@@ -344,12 +344,12 @@ static int transform(int d, bool strong)
 {
 	/* the GA_FamSkillEffect_* blueprints' DrinkDrawModifier.AdditionalTransformRules, in their order */
 	struct { int src; int8_t type; int dst, rate; bool need_unlock; } r[10]; int n = 0;
-	if(G.chaser) r[n++] = (__typeof__(r[0])){-1, 2, D_WATER, 30, false};
-	if(G.hellsp) { r[n++] = (__typeof__(r[0])){1, 1, D_HELLSPIRYTUS, 20, false}; r[n++] = (__typeof__(r[0])){D_HELLMOUTH, 0, D_HELLSPIRYTUS, 100, false}; }
-	if(G.astaquila) r[n++] = (__typeof__(r[0])){D_HELLQUILA, 0, D_ASTAQUILA, 100, false};
-	if(G.armageddon) { r[n++] = (__typeof__(r[0])){1, 1, D_HELLSPIRYTUS, 100, false}; r[n++] = (__typeof__(r[0])){0, 1, D_WATER, 100, false}; }
-	r[n++] = (__typeof__(r[0])){D_HELLMOUTH, 0, D_WATER, 30, true};
-	r[n++] = (__typeof__(r[0])){D_HELLMOUTH, 0, D_HELLSPIRYTUS, 100, true};
+	if(G.chaser) r[n++] = {-1, 2, D_WATER, 30, false};
+	if(G.hellsp) { r[n++] = {1, 1, D_HELLSPIRYTUS, 20, false}; r[n++] = {D_HELLMOUTH, 0, D_HELLSPIRYTUS, 100, false}; }
+	if(G.astaquila) r[n++] = {D_HELLQUILA, 0, D_ASTAQUILA, 100, false};
+	if(G.armageddon) { r[n++] = {1, 1, D_HELLSPIRYTUS, 100, false}; r[n++] = {0, 1, D_WATER, 100, false}; }
+	r[n++] = {D_HELLMOUTH, 0, D_WATER, 30, true};
+	r[n++] = {D_HELLMOUTH, 0, D_HELLSPIRYTUS, 100, true};
 	for(int i = 0; i < n; i++) {
 		if(r[i].dst == d) continue;
 		if(G.sudden && !allowed(r[i].dst)) continue;
@@ -656,7 +656,7 @@ static void apply_rule(int r)
 		int n = 0, idx[HAND_MAX];
 		/* ReplaceRandomTrick: any card in hand except a Bad Buzz (bExcludeReplacementFromTargets, constructor 0x144dd5ba5), Demon's Liver too */
 		for(int i = 0; i < G.hand_n; i++) if(G.hand[i].type != C_BADBUZZ) idx[n++] = i;
-		if(n) G.hand[idx[rnd(n)]] = (hcard_t){C_BADBUZZ, 0, 2, 0};   /* DA_SkillItemV2_0201: Lv. 1, AutoRemoveRemainTurn 2 */
+		if(n) G.hand[idx[rnd(n)]] = hcard_t{C_BADBUZZ, 0, 2, 0};   /* DA_SkillItemV2_0201: Lv. 1, AutoRemoveRemainTurn 2 */
 		break; }
 	case R_BLIND: {
 		G.blind = true;
